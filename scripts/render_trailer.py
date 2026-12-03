@@ -459,7 +459,7 @@ def encode(tmp: Path, args) -> None:
         fade = float(min(1.0, i / FPS / 0.5, (total - i / FPS) / 0.6))
         frame = compose(img, texts, alphas, fade, fonts)
         proc.stdin.write(frame.tobytes())
-        if i % step == 0:
+        if i % step == 0 and i >= FPS // 2:                # the GIF starts after the fade-in
             gif.append(Image.fromarray(frame[BAR:H - BAR]).resize((args.gif_width, gh), Image.LANCZOS))
         if i == int(n * 0.62):
             Image.fromarray(frame).save(args.out.with_suffix(".png"))
