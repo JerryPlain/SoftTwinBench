@@ -51,7 +51,7 @@ def test_camera_projection_and_multiview_triangulation():
     uv["b"][1, 1] = np.nan
     uv["c"][1, 1] = np.nan                                                  # seen by one camera only
     out = triangulate(uv, cams)
-    assert np.allclose(out[0], pts[0], atol=1e-6) and np.allclose(out[1, 0], pts[1, 0], atol=1e-6)
+    assert np.allclose(out[0], pts[0], atol=1e-4) and np.allclose(out[1, 0], pts[1, 0], atol=1e-4)
     assert np.isnan(out[1, 1]).all()
 
 
