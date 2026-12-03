@@ -1,0 +1,57 @@
+{
+  "schema": "softtwinbench.finger_twin.v1",
+  "name": "homo_f2_vision_fm",
+  "gripper": "homo",
+  "finger": 2,
+  "supervision": "vision_fm",
+  "n": 10,
+  "L": 0.2,
+  "m": 0.00294,
+  "gamma": 0.004984492323816751,
+  "axes": {
+    "major": {
+      "alpha": 1742.8798048600052,
+      "b": -5.685673820425063
+    },
+    "minor": {
+      "alpha": 11964.504559630643,
+      "b": 12.344181460136003
+    }
+  },
+  "geometry": {
+    "position": [
+      -0.3500000000000003,
+      -0.6062177826491069,
+      0.0
+    ],
+    "yaw_deg": 330.0
+  },
+  "nominal_backbone_z": [
+    0.5,
+    0.699999988079071,
+    0.8999999761581421,
+    1.100000023841858,
+    1.2999999523162842,
+    1.5,
+    1.7000000476837158,
+    1.899999976158142,
+    2.0999999046325684,
+    2.299999952316284
+  ],
+  "fit": {
+    "protocol": "axis-dedicated: major (alpha, gamma, b) on the major-only drive, then minor (alpha, b) with gamma fixed",
+    "dataset_major": "homo_f0_mt2_major",
+    "dataset_minor": "homo_f0_mt2_minor",
+    "rel_rmse_major": 0.3008198612331474,
+    "rel_rmse_minor": 0.7742901814868101
+  },
+  "validation": {
+    "alpha_ratio": 6.864790403943935,
+    "structure_factor_F": 1.393,
+    "stiffness_ratio": 4.928062027239006,
+    "stiffness_ratio_true": 4.745094854544165,
+    "error_pct": 3.8559223430406604,
+    "gate_pct": 15.0,
+    "gate": "PASS"
+  }
+}

@@ -1,0 +1,79 @@
+# Simulated datasets, generated with `python scripts/generate_dataset.py <name | group | all>`
+# into data/<name>/. Every entry lists all generator arguments:
+#   gripper        configs/grippers/<gripper>.yaml
+#   signal, mode   excitation (src/softtwinbench/sim/excitation.py): chirp | sinusoidal | step | random,
+#                  independent (fingers staggered) | synced
+#   max_torque     actuator torque amplitude (sim units)
+#   axis_gains     amplitude factor per bending axis [major, minor]
+#   chirp_f0/f1    chirp sweep (Hz); freq: sine frequency (rad/s); seed: random signal only
+#   steps          simulation steps of 1 ms; record_every: steps per recorded frame
+#   markers        surface markers; frames: render the cameras (RGB, depth, masked)
+# Recordings replay bit-exact from these arguments.
+
+templates:
+  # Identification recording: a 1-45 Hz chirp over 6 s on every finger at once, 100 Hz keypoints,
+  # markers and frames for the vision front-ends.
+  chirp: &chirp {signal: chirp, mode: independent, chirp_f0: 1.0, chirp_f1: 45.0, seed: 42,
+                 steps: 6000, record_every: 10, markers: true, frames: true}
+  # Held-out validation: one sine for 6 s, keypoints only.
+  sine: &sine {signal: sinusoidal, mode: synced, seed: 42, steps: 6000, record_every: 10,
+               markers: false, frames: false}
+
+# One recording per bending axis: the major-only drive identifies the major axis and the damping,
+# the minor-only drive the weak minor axis without the major motion swamping it. Finger E (hetero
+# f1) is identifiable only at max torque 1 (larger drives leave the linear regime); there its minor
+# motion is small, so it is filmed by the close-up rig, and its minor sweep is slowed to 1-25 Hz
+# over 12 s to dwell around its 9.8 Hz minor mode. The homo_mt1_closeup pair runs finger B in E's
+# regime, to tell "finger E is hard" from "this regime is hard".
+identification:
+  homo_f0_mt2_major: {<<: *chirp, gripper: homo, max_torque: 2.0, axis_gains: [1.0, 0.0]}
+  homo_f0_mt2_minor: {<<: *chirp, gripper: homo, max_torque: 2.0, axis_gains: [0.0, 1.0]}
+  hetero_mt2_major: {<<: *chirp, gripper: hetero, max_torque: 2.0, axis_gains: [1.0, 0.0]}
+  hetero_mt2_minor: {<<: *chirp, gripper: hetero, max_torque: 2.0, axis_gains: [0.0, 1.0]}
+  hetero_mt1_closeup_major: {<<: *chirp, gripper: hetero_closeup, max_torque: 1.0, axis_gains: [1.0, 0.0]}
+  hetero_mt1_closeup_minor: {<<: *chirp, gripper: hetero_closeup, max_torque: 1.0, axis_gains: [0.0, 1.0],
+                             chirp_f1: 25.0, steps: 12000}
+  homo_mt1_closeup_major: {<<: *chirp, gripper: homo_closeup, max_torque: 1.0, axis_gains: [1.0, 0.0]}
+  homo_mt1_closeup_minor: {<<: *chirp, gripper: homo_closeup, max_torque: 1.0, axis_gains: [0.0, 1.0],
+                           chirp_f1: 25.0, steps: 12000}
+
+# Both axes driven at once, for comparing a joint fit with the axis-dedicated one.
+joint:
+  homo_f0_mt2_both: {<<: *chirp, gripper: homo, max_torque: 2.0, axis_gains: [1.0, 1.0],
+                     markers: false, frames: false}
+  hetero_mt2_both: {<<: *chirp, gripper: hetero, max_torque: 2.0, axis_gains: [1.0, 1.0],
+                    markers: false, frames: false}
+
+# Single sines at 3, 6, 9, 15 and 25 Hz (freq = 2 pi f, rad/s) per axis, at each finger's
+# identification amplitude (the _e_ sets: finger E's max torque 1).
+holdout:
+  homo_holdout_maj_3hz: {<<: *sine, gripper: homo, max_torque: 2.0, axis_gains: [1.0, 0.0], freq: 18.8496}
+  homo_holdout_maj_6hz: {<<: *sine, gripper: homo, max_torque: 2.0, axis_gains: [1.0, 0.0], freq: 37.6991}
+  homo_holdout_maj_9hz: {<<: *sine, gripper: homo, max_torque: 2.0, axis_gains: [1.0, 0.0], freq: 56.5487}
+  homo_holdout_maj_15hz: {<<: *sine, gripper: homo, max_torque: 2.0, axis_gains: [1.0, 0.0], freq: 94.2478}
+  homo_holdout_maj_25hz: {<<: *sine, gripper: homo, max_torque: 2.0, axis_gains: [1.0, 0.0], freq: 157.0796}
+  homo_holdout_min_3hz: {<<: *sine, gripper: homo, max_torque: 2.0, axis_gains: [0.0, 1.0], freq: 18.8496}
+  homo_holdout_min_6hz: {<<: *sine, gripper: homo, max_torque: 2.0, axis_gains: [0.0, 1.0], freq: 37.6991}
+  homo_holdout_min_9hz: {<<: *sine, gripper: homo, max_torque: 2.0, axis_gains: [0.0, 1.0], freq: 56.5487}
+  homo_holdout_min_15hz: {<<: *sine, gripper: homo, max_torque: 2.0, axis_gains: [0.0, 1.0], freq: 94.2478}
+  homo_holdout_min_25hz: {<<: *sine, gripper: homo, max_torque: 2.0, axis_gains: [0.0, 1.0], freq: 157.0796}
+  hetero_holdout_maj_3hz: {<<: *sine, gripper: hetero, max_torque: 2.0, axis_gains: [1.0, 0.0], freq: 18.8496}
+  hetero_holdout_maj_6hz: {<<: *sine, gripper: hetero, max_torque: 2.0, axis_gains: [1.0, 0.0], freq: 37.6991}
+  hetero_holdout_maj_9hz: {<<: *sine, gripper: hetero, max_torque: 2.0, axis_gains: [1.0, 0.0], freq: 56.5487}
+  hetero_holdout_maj_15hz: {<<: *sine, gripper: hetero, max_torque: 2.0, axis_gains: [1.0, 0.0], freq: 94.2478}
+  hetero_holdout_maj_25hz: {<<: *sine, gripper: hetero, max_torque: 2.0, axis_gains: [1.0, 0.0], freq: 157.0796}
+  hetero_holdout_min_3hz: {<<: *sine, gripper: hetero, max_torque: 2.0, axis_gains: [0.0, 1.0], freq: 18.8496}
+  hetero_holdout_min_6hz: {<<: *sine, gripper: hetero, max_torque: 2.0, axis_gains: [0.0, 1.0], freq: 37.6991}
+  hetero_holdout_min_9hz: {<<: *sine, gripper: hetero, max_torque: 2.0, axis_gains: [0.0, 1.0], freq: 56.5487}
+  hetero_holdout_min_15hz: {<<: *sine, gripper: hetero, max_torque: 2.0, axis_gains: [0.0, 1.0], freq: 94.2478}
+  hetero_holdout_min_25hz: {<<: *sine, gripper: hetero, max_torque: 2.0, axis_gains: [0.0, 1.0], freq: 157.0796}
+  hetero_holdout_e_maj_3hz: {<<: *sine, gripper: hetero, max_torque: 1.0, axis_gains: [1.0, 0.0], freq: 18.8496}
+  hetero_holdout_e_maj_6hz: {<<: *sine, gripper: hetero, max_torque: 1.0, axis_gains: [1.0, 0.0], freq: 37.6991}
+  hetero_holdout_e_maj_9hz: {<<: *sine, gripper: hetero, max_torque: 1.0, axis_gains: [1.0, 0.0], freq: 56.5487}
+  hetero_holdout_e_maj_15hz: {<<: *sine, gripper: hetero, max_torque: 1.0, axis_gains: [1.0, 0.0], freq: 94.2478}
+  hetero_holdout_e_maj_25hz: {<<: *sine, gripper: hetero, max_torque: 1.0, axis_gains: [1.0, 0.0], freq: 157.0796}
+  hetero_holdout_e_min_3hz: {<<: *sine, gripper: hetero, max_torque: 1.0, axis_gains: [0.0, 1.0], freq: 18.8496}
+  hetero_holdout_e_min_6hz: {<<: *sine, gripper: hetero, max_torque: 1.0, axis_gains: [0.0, 1.0], freq: 37.6991}
+  hetero_holdout_e_min_9hz: {<<: *sine, gripper: hetero, max_torque: 1.0, axis_gains: [0.0, 1.0], freq: 56.5487}
+  hetero_holdout_e_min_15hz: {<<: *sine, gripper: hetero, max_torque: 1.0, axis_gains: [0.0, 1.0], freq: 94.2478}
+  hetero_holdout_e_min_25hz: {<<: *sine, gripper: hetero, max_torque: 1.0, axis_gains: [0.0, 1.0], freq: 157.0796}

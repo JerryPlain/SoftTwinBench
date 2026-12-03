@@ -1,0 +1,70 @@
+# hetero.yaml plus a close-up camera pair on finger 1 (E, at 120 deg, base at [-0.35, 0.6062]):
+# the pair of homo_closeup.yaml turned by 120 deg with the finger.
+
+name: hetero_closeup
+palm_radius: 0.7                        # finger bases sit on this circle around the palm centre
+palm_height: 0.2                        # world z of the palm centre
+palm:                                   # shared palm link (SoMo link definition)
+  shape_type: "box"
+  dimensions: [1.6, 1.6, 0.2]
+  mass: 1.0
+  inertial_values: [1, 0, 0, 1, 0, 1]
+  material_color: [0.1, 0.8, 0.1, 1.0]
+  material_name: "green"
+fingers:                                # finger config (configs/fingers) and angle on the palm circle
+  - {finger: A_soft, angle_deg: 0.0}
+  - {finger: E_mixed, angle_deg: 120.0}
+  - {finger: D_heavy, angle_deg: 240.0}
+cameras:
+  # Side cameras on the radial line of each finger (yaw = 90 - angle_deg) and a top view.
+  # Keys are PyBullet computeViewMatrixFromYawPitchRoll arguments; optional width / height / fov
+  # default to 640 / 480 / 60 deg. The pitch of cam_top stops short of -90, where the view basis
+  # is singular.
+  - name: cam0
+    cameraTargetPosition: [0, 0, 1.0]
+    distance: 8
+    yaw: 90
+    pitch: -30
+    roll: 0
+    upAxisIndex: 2
+  - name: cam1
+    cameraTargetPosition: [0, 0, 1.0]
+    distance: 8
+    yaw: -30
+    pitch: -30
+    roll: 0
+    upAxisIndex: 2
+  - name: cam2
+    cameraTargetPosition: [0, 0, 1.0]
+    distance: 8
+    yaw: -150
+    pitch: -30
+    roll: 0
+    upAxisIndex: 2
+  - name: cam_top
+    cameraTargetPosition: [0, 0, 0.2]
+    distance: 5
+    yaw: 0
+    pitch: -89
+    roll: 0
+    upAxisIndex: 2
+  - name: cam1_minor
+    cameraTargetPosition: [-0.35, 0.6062, 1.0]
+    distance: 3.5
+    yaw: -30
+    pitch: -8
+    roll: 0
+    upAxisIndex: 2
+    width: 1280
+    height: 960
+    fov: 22
+  - name: cam1_minor_b
+    cameraTargetPosition: [-0.35, 0.6062, 1.0]
+    distance: 3.5
+    yaw: -48
+    pitch: -8
+    roll: 0
+    upAxisIndex: 2
+    width: 1280
+    height: 960
+    fov: 22

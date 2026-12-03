@@ -1,0 +1,79 @@
+# Controller benchmark (scripts/benchmark.py). Units: m, s, Nm; keys ending in _mm are in mm.
+dt: 0.02
+tasks: [step, ellipse_slow, ellipse_fast, lissajous]      # softtwinbench.control.tasks
+twins: [oracle, vision_classic, vision_fm]                # predictors: twins/<gripper>/gripper_<twin>.json
+plant_twin: oracle                                        # the twin that is the plant under --plant twin
+plant:                               # SoMo plant (softtwinbench.sim.plant.GripperPlant)
+  sim_dt: 0.0002                     # PyBullet step (s): 1 ms (the generator's) explodes under
+                                     # fast-switching torques on the light hetero finger
+
+controllers:                         # label -> kind; twin-based kinds run once per predictor twin
+  PID: {kind: pid}
+  PID-GS: {kind: pid, schedule: constant}
+  PID-fuzzy: {kind: pid, schedule: linear}
+  MPC: {kind: mpc, observer: nominal}
+  MPC-OF: {kind: mpc, observer: offset_free}
+  MPPI: {kind: mppi, observer: offset_free}
+  PPO: {kind: rl, algo: PPO}
+  SAC: {kind: rl, algo: SAC}
+
+pid:
+  d_filter: 0.35                     # derivative low-pass coefficient
+  knots_mm: [[4.0, 2.0], [12.0, 4.0], [24.0, 8.0]]   # schedule operating points [major, minor]
+
+mpc:                                 # cost and observer of every twin-based controller
+  horizon: 20                        # steps (0.4 s)
+  e_max_mm: [12.0, 4.0]              # Bryson output scale = task amplitude
+  lam: 1.0                           # input weight (relative to the output weight)
+  rate: 0.0                          # input-rate weight
+  q_x: 1.0                           # Kalman process noise, twin state
+  q_d: 0.001                         # Kalman process noise, output disturbance (offset-free);
+                                     # small = slow disturbance estimate, robust to twin gain error
+  r_z: 1.0                           # Kalman measurement noise
+
+rl:                                  # policies trained on a twin (scripts/train_rl.py), one per finger
+  root: runs/rl                      # <root>/<gripper>/<twin>/<algo>/seed<seed>/f<k>
+  twins: [vision_classic]            # twins the policies are trained on
+  seeds: [0, 1, 2]
+  horizon: 20                        # reference preview (steps), as for the MPC
+  lam: 0.01                          # input weight of the reward
+  rate: 0.01                         # input-rate weight of the reward
+  gain_spread: 0.25                  # per-episode input-gain randomisation of the twin (+-25 %)
+  steps: {PPO: 10000000, SAC: 1000000}  # environment steps per policy
+
+mppi:
+  samples: 256
+  sigma: [0.1, 0.1]                  # exploration noise (Nm) [major, minor]
+  temperature: 0.1
+  beta: 0.5                          # AR(1) correlation of the noise along the horizon
+  seed: 0
+
+# Tuned on each plant (scripts/tune_pid.py, scripts/tune_mpc.py); overrides the blocks above.
+# The SoMo plant's tuned values live in configs/tuned/ (one file per controller, twin and gripper).
+# PID gains are [major, minor] for every finger or one row per finger; schedules add a knot axis.
+tuned:
+  twin:                              # the oracle twin as plant (smoke test)
+    homo:
+      pid:
+        kp: [[-0.216004, 3.04666], [-0.211771, 2.74777], [-0.215386, 2.753]]
+        ki: [[-20.7861, 72.5191], [-20.3787, 72.3988], [-20.7267, 73.0528]]
+        kd: [[-0.0796778, 0.287712], [-0.0781161, 1.3518], [-0.0719729, 1.36336]]
+      pid_schedule:
+        knots_mm: [[4.0, 2.0], [12.0, 4.0], [24.0, 8.0]]
+        kp: [[[-0.216004, 3.04666], [-0.211771, 2.74777], [-0.215386, 2.753]], [[-0.216004, 3.04666], [-0.211771, 2.74777], [-0.215386, 2.753]], [[-0.216004, 3.04666], [-0.211771, 2.74777], [-0.215386, 1.6906]]]
+        ki: [[[-20.7861, 72.5191], [-20.3787, 72.3988], [-20.7267, 73.0528]], [[-20.7861, 72.5191], [-20.3787, 72.3988], [-20.7267, 73.0528]], [[-20.7861, 72.5191], [-20.3787, 72.3988], [-20.7267, 36.5264]]]
+        kd: [[[-0.0796778, 0.287712], [-0.0781161, 1.3518], [-0.0719729, 1.36336]], [[-0.0796778, 0.287712], [-0.0781161, 1.3518], [-0.0719729, 1.36336]], [[-0.0796778, 0.287712], [-0.0781161, 1.3518], [-0.0719729, 0.000131499]]]
+      mpc: {lam: 0.000113202, q_d: 1.0}
+      mppi: {sigma: [0.00794328, 0.00981815], temperature: 0.0448288}
+    hetero:
+      pid:
+        kp: [[-0.169204, 0.659666], [-0.154471, 17.3203], [-0.162276, 0.794898]]
+        ki: [[-11.0273, 22.942], [-14.8998, 278.687], [-14.8663, 26.248]]
+        kd: [[-0.11692, 5.91793e-06], [-0.000330398, 6.55076], [-0.135429, 6.77073e-06]]
+      pid_schedule:
+        knots_mm: [[4.0, 2.0], [12.0, 4.0], [24.0, 8.0]]
+        kp: [[[-0.169204, 0.659666], [-0.154471, 17.3203], [-0.162276, 0.794898]], [[-0.169204, 0.659666], [-0.154471, 17.3203], [-0.162276, 0.794898]], [[-0.169204, 0.659666], [-0.154471, 17.3203], [-0.162276, 0.794898]]]
+        ki: [[[-11.0273, 22.942], [-14.8998, 278.687], [-14.8663, 26.248]], [[-11.0273, 22.942], [-14.8998, 278.687], [-14.8663, 26.248]], [[-11.0273, 22.942], [-14.8998, 278.687], [-14.8663, 26.248]]]
+        kd: [[[-0.11692, 5.91793e-06], [-0.000330398, 6.55076], [-0.135429, 6.77073e-06]], [[-0.11692, 5.91793e-06], [-0.000330398, 6.55076], [-0.135429, 6.77073e-06]], [[-0.11692, 5.91793e-06], [-0.000330398, 6.55076], [-0.135429, 6.77073e-06]]]
+      mpc: {lam: 0.000113202, q_d: 1.0}
+      mppi: {sigma: [0.00832274, 0.0113509], temperature: 0.0594207}

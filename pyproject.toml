@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "softtwinbench"
+version = "0.1.0"
+description = "SoftTwinBench: vision-learned digital twins of a soft robotic gripper and a controller benchmark built on them."
+readme = "README.md"
+license = "MIT"
+authors = [{name = "Shijie Zhou"}]
+requires-python = ">=3.10"
+keywords = ["soft robotics", "digital twin", "system identification", "model predictive control",
+            "reinforcement learning", "benchmark"]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pyyaml>=6.0",
+    "matplotlib>=3.7",
+    "pybullet>=3.2.5",
+    "pillow>=9.0",
+]
+
+[project.optional-dependencies]
+control = ["casadi>=3.6"]
+rl = ["torch>=2.1", "stable-baselines3>=2.3", "gymnasium>=0.29"]
+vision = ["torch>=2.1"]          # CoTracker3: install https://github.com/facebookresearch/co-tracker
+dev = ["pytest>=7.4", "ruff>=0.4"]
+
+[project.urls]
+Homepage = "https://github.com/JerryPlain/SoftTwinBench"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+softtwinbench = ["sim/somo/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["src", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["softtwinbench"]

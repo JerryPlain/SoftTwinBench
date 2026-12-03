@@ -1,0 +1,48 @@
+# Finger A, soft: 6 segments, 0.6x the base springs, base mass, friction cap 0.1.
+# Same structure and conventions as B_base.yaml (axis 0 major, axis 1 minor).
+
+manipulator_name: "A_soft"
+n_act: 1
+
+actuator_definitions:
+  - actuator_length: 2.0
+    n_segments: 6
+    planar_flag: 0
+    link_definition:
+      shape_type: "box"
+      dimensions: [0.46, 0.34, 0.3333333333333333]   # z = 2.0 / 6 (exact double)
+      mass: 0.00294
+      inertial_values: [0.0152488, 0, 0, 0.0152488, 0, 0.0152488]
+      material_color: [0.20, 0.40, 0.90, 1.0]
+      material_name: "blue"
+    joint_definitions:
+      - joint_type: "revolute"                # axis 0: major
+        axis: [1, 0, 0]
+        limits: [-3.141592, 3.141592, 100, 3]
+        spring_stiffness: 52.45716            # 0.6 x 87.4286
+        joint_neutral_position: 0
+        neutral_axis_offset: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        joint_control_limit_force: 0.1        # low enough that friction stays below the spring torques
+      - joint_type: "revolute"                # axis 1: minor
+        axis: [0, 1, 0]
+        limits: [-3.141592, 3.141592, 100, 3]
+        spring_stiffness: 248.9142            # 0.6 x 414.857
+        joint_neutral_position: 0
+        joint_control_limit_force: 0.1
+
+base_definition:
+  shape_type: "box"
+  dimensions: [0.64, 0.64, 0.20]
+  mass: 0.6
+  inertial_values: [1, 0, 0, 1, 0, 1]
+  material_color: [0.1, 0.8, 0.1, 1.0]
+  material_name: "green"
+
+tip_definition:
+  shape_type: "sphere"
+  dimensions: [0.3]
+  mass: 0.015
+  inertial_values: [0.10944, 0, 0, 0.10944, 0, 0.10944]
+  material_color: [0.8, 0.8, 0.8, 1.0]
+  material_name: "white"
+  origin_offset: [0, 0.1, -0.2, 0, 0, 0]

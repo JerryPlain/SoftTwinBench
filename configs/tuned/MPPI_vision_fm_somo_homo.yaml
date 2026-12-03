@@ -1,0 +1,8 @@
+tuned:
+  somo:
+    homo:
+      twins:
+        vision_fm:
+          mppi:
+            temperature: 0.3967058698217048
+            sigma: [0.021194787134458003, 0.038696557555733174]

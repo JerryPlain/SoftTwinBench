@@ -1,0 +1,8 @@
+tuned:
+  somo:
+    hetero:
+      twins:
+        oracle:
+          mppi:
+            temperature: 1.410840841396968
+            sigma: [0.03162277660168379, 0.06265242007431196]

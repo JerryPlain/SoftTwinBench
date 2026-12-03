@@ -1,0 +1,49 @@
+# Finger E, mixed: 12 segments, anisotropic springs (0.8x base about x, 1.3x about y, so its
+# stiffness ratio is 7.711 instead of the base 4.745), 0.6x mass, friction cap 0.3.
+# Same structure and conventions as B_base.yaml (axis 0 major, axis 1 minor).
+
+manipulator_name: "E_mixed"
+n_act: 1
+
+actuator_definitions:
+  - actuator_length: 2.0
+    n_segments: 12
+    planar_flag: 0
+    link_definition:
+      shape_type: "box"
+      dimensions: [0.46, 0.34, 0.16666666666666666]  # z = 2.0 / 12 (exact double)
+      mass: 0.001764                          # 0.6 x 0.00294
+      inertial_values: [0.0152488, 0, 0, 0.0152488, 0, 0.0152488]
+      material_color: [0.10, 0.70, 0.60, 1.0]
+      material_name: "teal"
+    joint_definitions:
+      - joint_type: "revolute"                # axis 0: major
+        axis: [1, 0, 0]
+        limits: [-3.141592, 3.141592, 100, 3]
+        spring_stiffness: 69.94288            # 0.8 x 87.4286
+        joint_neutral_position: 0
+        neutral_axis_offset: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        joint_control_limit_force: 0.3
+      - joint_type: "revolute"                # axis 1: minor
+        axis: [0, 1, 0]
+        limits: [-3.141592, 3.141592, 100, 3]
+        spring_stiffness: 539.3141            # 1.3 x 414.857
+        joint_neutral_position: 0
+        joint_control_limit_force: 0.3
+
+base_definition:
+  shape_type: "box"
+  dimensions: [0.64, 0.64, 0.20]
+  mass: 0.6
+  inertial_values: [1, 0, 0, 1, 0, 1]
+  material_color: [0.1, 0.8, 0.1, 1.0]
+  material_name: "green"
+
+tip_definition:
+  shape_type: "sphere"
+  dimensions: [0.3]
+  mass: 0.015
+  inertial_values: [0.10944, 0, 0, 0.10944, 0, 0.10944]
+  material_color: [0.8, 0.8, 0.8, 1.0]
+  material_name: "white"
+  origin_offset: [0, 0.1, -0.2, 0, 0, 0]

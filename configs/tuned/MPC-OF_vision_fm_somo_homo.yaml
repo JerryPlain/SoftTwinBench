@@ -1,0 +1,6 @@
+tuned:
+  somo:
+    homo:
+      twins:
+        vision_fm:
+          mpc: {lam: 7.035972234906868, q_d: 0.6933278441282058}

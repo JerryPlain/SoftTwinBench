@@ -1,0 +1,8 @@
+# Structure-factor probe F(12): homo.yaml with three probe fingers (configs/fingers/probes/n12.yaml).
+
+extends: homo
+name: probe_n12
+fingers:
+  - {finger: probes/n12, angle_deg: 0.0}
+  - {finger: probes/n12, angle_deg: 120.0}
+  - {finger: probes/n12, angle_deg: 240.0}

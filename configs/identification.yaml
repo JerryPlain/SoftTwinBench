@@ -1,0 +1,62 @@
+# Twin identification: protocol data, the recordings behind the reference twins in twins/,
+# and the camera calibration the vision front-ends need.
+#
+#   python scripts/fit_twins.py --config configs/identification.yaml --data-root data \
+#       --obs observations --out out/twins
+
+# Structure factor F(n): the fitted stiffness ratio alpha_minor / alpha_major equals the
+# true joint-stiffness ratio times F(n). Measured once per segment count n on a probe
+# finger of identical structure (same n, mass and force cap; equal base springs).
+structure_factor: {6: 1.745, 8: 1.6203, 10: 1.393, 12: 1.4261}
+gate_pct: 15.0          # PASS: |identified - design| / design stiffness ratio < gate_pct
+snr_min: 3.0            # vision trust check: axes below this SNR are flagged
+
+supervision: [oracle, vision_classic, vision_fm]
+
+# Fingers identified per gripper, each from a (major-only drive, minor-only drive) pair.
+# Both recordings of a pair share the torque amplitude, so friction folds into the shared
+# damping consistently. Finger E is too compliant for the wide-rig amplitude: it is fitted
+# at half the torque, filmed by a close-up camera pair, with a slower minor sweep.
+grippers:
+  homo:                 # three identical B fingers, n = 10
+    0: {major: homo_f0_mt2_major, minor: homo_f0_mt2_minor}
+    1: {major: homo_f0_mt2_major, minor: homo_f0_mt2_minor}
+    2: {major: homo_f0_mt2_major, minor: homo_f0_mt2_minor}
+  hetero:
+    0: {major: hetero_mt2_major, minor: hetero_mt2_minor}                    # A, n = 6
+    1: {major: hetero_mt1_closeup_major, minor: hetero_mt1_closeup_minor}    # E, n = 12
+    2: {major: hetero_mt2_major, minor: hetero_mt2_minor}                    # D, n = 8
+
+# Held-out single-sine recordings (validation only): {axis} = maj | min, {tag} = name tag.
+# The sine frequency itself is read from each recording's groundtruth.json.
+holdout:
+  tags: [3, 6, 9, 15, 25]
+  homo: {0: "homo_holdout_{axis}_{tag}hz", 1: "homo_holdout_{axis}_{tag}hz", 2: "homo_holdout_{axis}_{tag}hz"}
+  hetero: {0: "hetero_holdout_{axis}_{tag}hz", 1: "hetero_holdout_e_{axis}_{tag}hz", 2: "hetero_holdout_{axis}_{tag}hz"}
+
+vision:
+  exclude_cameras: [cam_top]          # top-down view: markers face sideways
+  cotracker_visibility_min: 0.5
+  # Camera calibration of recordings that do not store their rig (configs/grippers/*.yaml cameras):
+  # PyBullet yaw / pitch / roll cameras (z up); width / height / fov default to 640 / 480 / 60.
+  cameras:
+    cam0: {cameraTargetPosition: [0, 0, 1.0], distance: 8, yaw: 90, pitch: -30, roll: 0, upAxisIndex: 2}
+    cam1: {cameraTargetPosition: [0, 0, 1.0], distance: 8, yaw: -30, pitch: -30, roll: 0, upAxisIndex: 2}
+    cam2: {cameraTargetPosition: [0, 0, 1.0], distance: 8, yaw: -150, pitch: -30, roll: 0, upAxisIndex: 2}
+    cam0_minor: {cameraTargetPosition: [0.7, 0.0, 1.0], distance: 3.5, yaw: 90, pitch: -8, roll: 0,
+                 upAxisIndex: 2, width: 1280, height: 960, fov: 22}
+    cam0_minor_b: {cameraTargetPosition: [0.7, 0.0, 1.0], distance: 3.5, yaw: 72, pitch: -8, roll: 0,
+                   upAxisIndex: 2, width: 1280, height: 960, fov: 22}
+    cam1_minor: {cameraTargetPosition: [-0.35, 0.6062, 1.0], distance: 3.5, yaw: -30, pitch: -8, roll: 0,
+                 upAxisIndex: 2, width: 1280, height: 960, fov: 22}
+    cam1_minor_b: {cameraTargetPosition: [-0.35, 0.6062, 1.0], distance: 3.5, yaw: -48, pitch: -8, roll: 0,
+                   upAxisIndex: 2, width: 1280, height: 960, fov: 22}
+  # Rendered body materials (RGB). Markers whose hue collides with a saturated body colour
+  # are masked; unsaturated colours (grey tips, the pale purple B shell) never collide.
+  body_colors:
+    palm: [0.1, 0.8, 0.1]
+    designs:                          # configs/fingers/<design>.yaml
+      A_soft: [[0.1, 0.8, 0.1], [0.2, 0.4, 0.9], [0.8, 0.8, 0.8]]
+      B_base: [[0.1, 0.8, 0.1], [0.537255, 0.407843, 0.690196], [0.8, 0.8, 0.8]]
+      D_heavy: [[0.1, 0.8, 0.1], [0.9, 0.55, 0.1], [0.8, 0.8, 0.8]]
+      E_mixed: [[0.1, 0.8, 0.1], [0.1, 0.7, 0.6], [0.8, 0.8, 0.8]]

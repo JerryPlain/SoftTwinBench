@@ -1,0 +1,53 @@
+{
+  "schema": "softtwinbench.finger_twin.v1",
+  "name": "hetero_f0_oracle",
+  "gripper": "hetero",
+  "finger": 0,
+  "supervision": "oracle",
+  "n": 6,
+  "L": 0.3333333333333333,
+  "m": 0.00294,
+  "gamma": 0.0009542881228055215,
+  "axes": {
+    "major": {
+      "alpha": 293.38022650881175,
+      "b": -2.156726990248019
+    },
+    "minor": {
+      "alpha": 2442.064785902951,
+      "b": 4.400179356665013
+    }
+  },
+  "geometry": {
+    "position": [
+      0.7,
+      0.0,
+      0.0
+    ],
+    "yaw_deg": 90.0
+  },
+  "nominal_backbone_z": [
+    0.699999988079071,
+    1.0333333015441895,
+    1.3666666746139526,
+    1.7000000476837158,
+    2.0333333015441895,
+    2.366666555404663
+  ],
+  "fit": {
+    "protocol": "axis-dedicated: major (alpha, gamma, b) on the major-only drive, then minor (alpha, b) with gamma fixed",
+    "dataset_major": "hetero_mt2_major",
+    "dataset_minor": "hetero_mt2_minor",
+    "rel_rmse_major": 0.26625182158711386,
+    "rel_rmse_minor": 0.5293033711351809
+  },
+  "validation": {
+    "alpha_ratio": 8.323890178159647,
+    "structure_factor_F": 1.745,
+    "stiffness_ratio": 4.770137637913837,
+    "stiffness_ratio_true": 4.745094854544165,
+    "error_pct": 0.5277614913364671,
+    "gate_pct": 15.0,
+    "gate": "PASS"
+  }
+}

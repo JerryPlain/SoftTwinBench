@@ -1,0 +1,6 @@
+tuned:
+  somo:
+    hetero:
+      twins:
+        oracle:
+          mpc: {lam: 7.0663759307201275, q_d: 0.055690736978406076}
