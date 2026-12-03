@@ -10,11 +10,12 @@
 [![Controllers](https://img.shields.io/badge/control-PID%20%C2%B7%20MPC%20%C2%B7%20MPPI%20%C2%B7%20PPO%20%C2%B7%20SAC-6f42c1)](#controllers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<img src="docs/assets/hero.gif" width="100%" alt="Offset-free MPC on a vision-identified twin steering the simulated three-finger soft gripper">
+<a href="docs/assets/trailer.mp4"><img src="docs/assets/trailer.gif" width="100%" alt="SoftTwinBench trailer: the soft gripper, the identification cameras, tip tracking with a pebble strike, a ball rolled on the fingertips and a ball held by friction"></a>
 
-<sub>Offset-free MPC, whose only model is a twin identified from camera images, steers the three fingers of the
-simulated soft gripper along phase-shifted ellipses. Left: the SoMo / PyBullet plant, reference paths dashed,
-tip trails solid. Right: tip displacement against the reference.</sub>
+<sub>Offset-free MPC, whose only model is a twin identified from camera images, drives the simulated soft gripper:
+the identification cameras, tip tracking through a pebble strike, a ball rolled on the fingertips, a ball held
+by friction alone. Every frame is a simulated SoMo / PyBullet state; the objects are unknown to the controller.
+<a href="docs/assets/trailer.mp4">Full video (1080p, 50 fps)</a> &middot; rendered by <code>scripts/render_trailer.py</code>.</sub>
 
 </div>
 
@@ -61,6 +62,12 @@ simulator at resonance, and their static gain is off by up to a factor of two on
 controller has to absorb.</sub>
 
 ### Control on the simulator
+
+<p align="center"><img src="docs/assets/hero.gif" width="100%" alt="Offset-free MPC on a vision-identified twin steering the simulated three-finger soft gripper"></p>
+
+<sub>Offset-free MPC, whose only model is a twin identified from camera images, steers the three fingers of the
+simulated soft gripper along phase-shifted ellipses. Left: the SoMo / PyBullet plant, reference paths dashed,
+tip trails solid. Right: tip displacement against the reference.</sub>
 
 <p align="center"><img src="docs/assets/benchmark_rmse.png" width="100%" alt="Tracking error of every controller on the four tasks"></p>
 
@@ -213,6 +220,8 @@ python scripts/tune_mpc.py --plant somo --gripper homo --twin vision_fm \
 python scripts/train_rl.py --gripper homo --algo PPO --seed 0      # policies under runs/rl
 EGL_PLATFORM=surfaceless python scripts/render_hero.py \
     --config configs/benchmark.yaml configs/tuned/MPC-OF_vision_classic_somo_homo.yaml
+pip install -e ".[render]"                                          # ffmpeg for the trailer
+python scripts/render_trailer.py --workers 16                       # CPU; on a GPU node: --renderer gl
 ```
 
 Rendering uses PyBullet's OpenGL renderer through EGL; Mesa's software rasteriser works without a GPU.
@@ -223,7 +232,7 @@ Rendering uses PyBullet's OpenGL renderer through EGL; Mesa's software rasterise
 ```
 SoftTwinBench/
 ├── src/softtwinbench/
-│   ├── sim/          # SoMo gripper: specs, assembly, excitation, generator, recorder, control plant
+│   ├── sim/          # SoMo gripper: specs, assembly, excitation, generator, recorder, plant, scene with objects
 │   ├── identify/     # cameras, colour markers, CoTracker3, trust checks, twin fitting, evaluation
 │   ├── twin/         # the mass-spring chain, finger and gripper twins, JSON I/O
 │   ├── control/      # tasks, PID, MPC, MPPI, RL, tuning, metrics, benchmark builder

@@ -25,6 +25,7 @@ dependencies = [
 control = ["casadi>=3.6"]
 rl = ["torch>=2.1", "stable-baselines3>=2.3", "gymnasium>=0.29"]
 vision = ["torch>=2.1"]          # CoTracker3: install https://github.com/facebookresearch/co-tracker
+render = ["imageio-ffmpeg>=0.4"]  # scripts/render_trailer.py: MP4 encoding
 dev = ["pytest>=7.4", "ruff>=0.4"]
 
 [project.urls]
