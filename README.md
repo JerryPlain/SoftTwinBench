@@ -254,7 +254,7 @@ If you use SoftTwinBench or build on its ideas, please cite it:
 ```bibtex
 @software{zhou2026softtwinbench,
   author = {Zhou, Shijie},
-  title = {{SoftTwinBench}: Vision-Identified Physics Twins for Soft Robot Control},
+  title = {{SoftTwinBench}: Benchmarking Vision-Identified Physics Twins for Soft Robot Control},
   url = {https://github.com/JerryPlain/SoftTwinBench},
   year = {2026},
 }

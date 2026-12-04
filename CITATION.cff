@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use SoftTwinBench or build on its ideas, please cite it as below. If you cite it, a star on the repository would be much appreciated."
 type: software
-title: "SoftTwinBench: Vision-Identified Physics Twins for Soft Robot Control"
+title: "SoftTwinBench: Benchmarking Vision-Identified Physics Twins for Soft Robot Control"
 authors:
   - family-names: Zhou
     given-names: Shijie
