@@ -10,6 +10,8 @@ dist/
 
 # Generated data and results (reproduce with the scripts)
 data/
+# ...except the web demo's matrices (scripts/export_web_demo.py), which the page loads
+!docs/demo/data/
 observations/
 runs/
 results/

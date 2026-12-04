@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SoftTwinBench · interactive demo</title>
+    <meta name="description" content="Pick two controllers and a task, and watch them steer a soft three-finger gripper side by side, live in the browser." />
+    <link rel="stylesheet" href="demo/demo.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="page">
+      <nav class="pills">
+        <a class="pill" href="https://github.com/JerryPlain/SoftTwinBench">GitHub</a>
+        <span class="pill">Physics twins</span>
+        <span class="pill">PID · MPC · MPPI</span>
+        <span class="pill">Runs in your browser</span>
+      </nav>
+      <h1>SoftTwinBench</h1>
+      <p class="lead">
+        A soft three-finger gripper, steered by controllers that only know a model identified from camera images. Pick two
+        controllers and a task, and watch them track it side by side, live.
+      </p>
+
+      <div class="presets" id="presets"></div>
+      <p class="preset-note" id="preset-note"></p>
+
+      <section class="stage-3d">
+        <div class="view" id="view">
+          <div class="side side--a"><i></i><span id="label-a"></span></div>
+          <div class="side side--b"><i></i><span id="label-b"></span></div>
+          <div class="transport">
+            <button type="button" id="play" aria-label="Pause">Pause</button>
+            <button type="button" id="restart">Restart</button>
+            <button type="button" id="poke" title="A short push on the first finger, the same for both">Poke a finger</button>
+            <span class="speed" role="group" aria-label="Speed">
+              <button type="button" data-speed="0.5">0.5×</button><button type="button" data-speed="1" class="is-on">1×</button
+              ><button type="button" data-speed="2">2×</button>
+            </span>
+            <span class="clock" id="clock"></span>
+          </div>
+          <div class="progress"><span id="progress"></span></div>
+        </div>
+      </section>
+
+      <section class="setup">
+        <div class="card card--a">
+          <h2><i class="dot dot--a"></i>Controller A</h2>
+          <div class="seg" data-side="a" data-kind="ctrl"></div>
+          <div class="seg seg--twin" data-side="a" data-kind="twin"></div>
+        </div>
+        <div class="card">
+          <h2>Task</h2>
+          <div class="seg" id="tasks"></div>
+          <h3>Gripper</h3>
+          <div class="seg" id="grippers"></div>
+        </div>
+        <div class="card card--b">
+          <h2><i class="dot dot--b"></i>Controller B</h2>
+          <div class="seg" data-side="b" data-kind="ctrl"></div>
+          <div class="seg seg--twin" data-side="b" data-kind="twin"></div>
+        </div>
+      </section>
+
+      <section class="results">
+        <div class="card card--chart">
+          <div class="card__head">
+            <h2>Tip error</h2>
+            <span class="legend"><i class="dot dot--a"></i>A <i class="dot dot--b"></i>B</span>
+          </div>
+          <canvas id="err"></canvas>
+        </div>
+        <div class="card card--paths">
+          <div class="card__head">
+            <h2>Tip paths</h2>
+            <span class="legend">dashed: the target · one plot per finger</span>
+          </div>
+          <div class="paths"><canvas id="path0"></canvas><canvas id="path1"></canvas><canvas id="path2"></canvas></div>
+        </div>
+        <div class="card card--metrics">
+          <h2>This run</h2>
+          <table>
+            <thead>
+              <tr><th></th><th><i class="dot dot--a"></i>A</th><th><i class="dot dot--b"></i>B</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Tip RMSE</td><td id="rmse-a">–</td><td id="rmse-b">–</td></tr>
+              <tr><td>Steady-state error</td><td id="ss-a">–</td><td id="ss-b">–</td></tr>
+              <tr><td>Compute per step</td><td id="ms-a">–</td><td id="ms-b">–</td></tr>
+            </tbody>
+          </table>
+          <p class="card__note">Steady-state error: over the last second of the step task.</p>
+        </div>
+      </section>
+
+      <section class="how">
+        <h2>What you are looking at</h2>
+        <ol>
+          <li>
+            <strong>The fingers.</strong> Each finger bends about two axes, a soft one and a stiff one. Every controller sees only the
+            three fingertips and sends one torque per axis, 50 times a second.
+          </li>
+          <li>
+            <strong>The models.</strong> MPC and MPPI plan ahead with a twin: a mass-spring model of each finger. The oracle twin is
+            fitted to the true motion; the two vision twins are identified from camera images, by colour markers or by CoTracker3
+            point tracks. PID uses no model at all.
+          </li>
+          <li>
+            <strong>The difference that matters.</strong> A twin with the wrong gain makes plain MPC settle beside the target.
+            Offset-free MPC estimates that offset as it goes and removes it, which is why even the least accurate vision twin can
+            steer the gripper well.
+          </li>
+        </ol>
+        <p class="fine">
+          The plant in the browser is the oracle twin (the benchmark's twin-as-plant mode, with the weights tuned for it), not the
+          PyBullet simulator, so the numbers differ from the paper's. The bending is drawn 25 times larger than it is. The PPO and
+          SAC policies are not part of the demo.
+        </p>
+      </section>
+
+      <footer class="foot">
+        <a href="https://github.com/JerryPlain/SoftTwinBench">Code on GitHub</a>
+        <span>·</span>
+        <a href="assets/trailer.mp4">Trailer</a>
+      </footer>
+    </main>
+    <script type="module" src="demo/app.js"></script>
+  </body>
+</html>

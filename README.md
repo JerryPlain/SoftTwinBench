@@ -17,6 +17,9 @@ the identification cameras, tip tracking through a pebble strike, a ball rolled 
 by friction alone. Every frame is a simulated SoMo / PyBullet state; the objects are unknown to the controller.
 <a href="docs/assets/trailer.mp4">Full video (1080p, 50 fps)</a> &middot; rendered by <code>scripts/render_trailer.py</code>.</sub>
 
+**[Interactive demo](https://jerryplain.github.io/SoftTwinBench/)**: pick two controllers and a task, and watch them
+steer the gripper side by side in your browser.
+
 </div>
 
 ---
