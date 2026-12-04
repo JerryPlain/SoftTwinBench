@@ -252,12 +252,11 @@ SoftTwinBench/
 If you use SoftTwinBench or build on its ideas, please cite it:
 
 ```bibtex
-@misc{zhou2026softtwinbench,
-  author       = {Zhou, Shijie},
-  title        = {{SoftTwinBench}: Vision-Identified Physics Twins for Soft Robot Control},
-  year         = {2026},
-  howpublished = {\url{https://github.com/JerryPlain/SoftTwinBench}},
-  note         = {GitHub repository}
+@software{zhou2026softtwinbench,
+  author = {Zhou, Shijie},
+  title = {{SoftTwinBench}: Vision-Identified Physics Twins for Soft Robot Control},
+  url = {https://github.com/JerryPlain/SoftTwinBench},
+  year = {2026},
 }
 ```
 
