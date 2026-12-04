@@ -247,6 +247,23 @@ SoftTwinBench/
 └── docs/assets/      # README figures
 ```
 
+## Citation
+
+If you use SoftTwinBench or build on its ideas, please cite it:
+
+```bibtex
+@misc{zhou2026softtwinbench,
+  author       = {Zhou, Shijie},
+  title        = {{SoftTwinBench}: Vision-Identified Physics Twins for Soft Robot Control},
+  year         = {2026},
+  howpublished = {\url{https://github.com/JerryPlain/SoftTwinBench}},
+  note         = {GitHub repository}
+}
+```
+
+If you cite it, a ⭐ on this repository would be much appreciated. GitHub's **Cite this repository** button
+(from [`CITATION.cff`](CITATION.cff)) gives the same reference in other formats.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). `src/softtwinbench/sim/somo/` is a trimmed, patched copy of the SoMo

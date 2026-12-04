@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use SoftTwinBench or build on its ideas, please cite it as below. If you cite it, a star on the repository would be much appreciated."
+type: software
+title: "SoftTwinBench: Vision-Identified Physics Twins for Soft Robot Control"
+authors:
+  - family-names: Zhou
+    given-names: Shijie
+repository-code: "https://github.com/JerryPlain/SoftTwinBench"
+license: MIT
+date-released: 2026-12-03
+abstract: "SoftTwinBench identifies physics twins of a soft three-finger gripper from camera images and benchmarks eight controllers that use them, from PID and MPC to PPO and SAC, on the simulator."
+keywords:
+  - "soft robotics"
+  - "system identification"
+  - "digital twin"
+  - "model predictive control"
+  - "reinforcement learning"
+  - "benchmark"
