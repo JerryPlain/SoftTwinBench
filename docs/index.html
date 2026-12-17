@@ -3,8 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SoftTwinBench · interactive demo</title>
-    <meta name="description" content="Pick two controllers and a task, and watch them steer a soft three-finger gripper side by side, live in the browser." />
+    <title>SoftTwinBench: Physics Twins of a Soft Gripper, Identified from Camera Images</title>
+    <meta name="description" content="Two soft grippers, one model identified from camera images, two controllers. Draw a path and watch both follow it, live in your browser." />
+    <meta property="og:title" content="SoftTwinBench: Physics Twins of a Soft Gripper, Identified from Camera Images" />
+    <meta property="og:description" content="Two soft grippers, one model identified from camera images, two controllers. Draw a path and watch both follow it, live in your browser." />
+    <meta property="og:image" content="https://jerryplain.github.io/assets/img/projects/softtwinbench.jpg" />
+    <meta name="theme-color" content="#0e141c" />
+    <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
+    <link rel="stylesheet" href="demo/showcase.css" />
     <link rel="stylesheet" href="demo/demo.css" />
     <script type="importmap">
       {
@@ -16,121 +25,135 @@
     </script>
   </head>
   <body>
-    <main class="page">
-      <nav class="pills">
-        <a class="pill" href="https://github.com/JerryPlain/SoftTwinBench">GitHub</a>
-        <span class="pill">Physics twins</span>
-        <span class="pill">PID · MPC · MPPI</span>
-        <span class="pill">Runs in your browser</span>
-      </nav>
-      <h1>SoftTwinBench</h1>
-      <p class="lead">
-        A soft three-finger gripper, steered by controllers that only know a model identified from camera images. Pick two
-        controllers and a task, and watch them track it side by side, live.
-      </p>
+    <div class="wrap">
+      <header class="bar">
+        <a class="bar__me" href="https://jerryplain.github.io/"><img src="https://jerryplain.github.io/assets/img/sz-mark.svg" alt="" />Shijie Zhou</a>
+        <nav class="bar__links">
+          <a href="https://github.com/JerryPlain/SoftTwinBench">Code</a>
+          <a href="assets/trailer.mp4">Video</a>
+        </nav>
+      </header>
 
-      <div class="presets" id="presets"></div>
-      <p class="preset-note" id="preset-note"></p>
-
-      <section class="stage-3d">
-        <div class="view" id="view">
-          <div class="side side--a"><i></i><span id="label-a"></span></div>
-          <div class="side side--b"><i></i><span id="label-b"></span></div>
-          <div class="transport">
-            <button type="button" id="play" aria-label="Pause">Pause</button>
-            <button type="button" id="restart">Restart</button>
-            <button type="button" id="poke" title="A short push on the first finger, the same for both">Poke a finger</button>
-            <span class="speed" role="group" aria-label="Speed">
-              <button type="button" data-speed="0.5">0.5×</button><button type="button" data-speed="1" class="is-on">1×</button
-              ><button type="button" data-speed="2">2×</button>
-            </span>
-            <span class="clock" id="clock"></span>
+      <main>
+        <div class="hero">
+          <div>
+            <h1>SoftTwinBench</h1>
+            <p class="hero__line">Soft fingers steered by a model learned from camera images. Draw a path and they follow it.</p>
           </div>
-          <div class="progress"><span id="progress"></span></div>
+          <dl class="story">
+            <div>
+              <dt>Why</dt>
+              <dd>A soft finger has no joints to read and no rigid model to trust. Cameras can watch it bend, but <b>can a model learned from pixels alone steer it</b>?</dd>
+            </div>
+            <div>
+              <dt>Goal</dt>
+              <dd>Identify a physics twin of every finger from camera images, then race eight controllers that steer the simulated gripper with it.</dd>
+            </div>
+            <div>
+              <dt>Outcome</dt>
+              <dd><b>Yes, if the controller corrects for offsets.</b> Offset-free MPC on the twin from point tracks stays within 0.84 mm, closer than with a twin fitted to the true motion.</dd>
+            </div>
+          </dl>
         </div>
-      </section>
 
-      <section class="setup">
-        <div class="card card--a">
-          <h2><i class="dot dot--a"></i>Controller A</h2>
-          <div class="seg" data-side="a" data-kind="ctrl"></div>
-          <div class="seg seg--twin" data-side="a" data-kind="twin"></div>
-        </div>
-        <div class="card">
-          <h2>Task</h2>
-          <div class="seg" id="tasks"></div>
-          <h3>Gripper</h3>
-          <div class="seg" id="grippers"></div>
-        </div>
-        <div class="card card--b">
-          <h2><i class="dot dot--b"></i>Controller B</h2>
-          <div class="seg" data-side="b" data-kind="ctrl"></div>
-          <div class="seg seg--twin" data-side="b" data-kind="twin"></div>
-        </div>
-      </section>
-
-      <section class="results">
-        <div class="card card--chart">
-          <div class="card__head">
-            <h2>Tip error</h2>
-            <span class="legend"><i class="dot dot--a"></i>A <i class="dot dot--b"></i>B</span>
+        <div class="stage" id="stage" data-label="Two soft grippers side by side; click a finger to flick it, drag to look around">
+          <p class="stage__wait">Building the grippers</p>
+          <p class="hint" id="hint">Click a finger to flick it, or draw a path in the box below</p>
+          <div class="acts acts--left">
+            <div class="seg" id="tasks" role="group" aria-label="What the fingertips should follow">
+              <button type="button" class="is-on" data-task="ellipse_fast">Ellipse</button><button type="button" data-task="lissajous">Figure eight</button><button type="button" data-task="step">Step</button><button type="button" data-task="drawn" disabled>Your path</button>
+            </div>
           </div>
-          <canvas id="err"></canvas>
-        </div>
-        <div class="card card--paths">
-          <div class="card__head">
-            <h2>Tip paths</h2>
-            <span class="legend">dashed: the target · one plot per finger</span>
+          <div class="acts">
+            <button type="button" class="btn" id="flick">Flick a finger</button>
           </div>
-          <div class="paths"><canvas id="path0"></canvas><canvas id="path1"></canvas><canvas id="path2"></canvas></div>
         </div>
-        <div class="card card--metrics">
-          <h2>This run</h2>
-          <table>
-            <thead>
-              <tr><th></th><th><i class="dot dot--a"></i>A</th><th><i class="dot dot--b"></i>B</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Tip RMSE</td><td id="rmse-a">–</td><td id="rmse-b">–</td></tr>
-              <tr><td>Steady-state error</td><td id="ss-a">–</td><td id="ss-b">–</td></tr>
-              <tr><td>Compute per step</td><td id="ms-a">–</td><td id="ms-b">–</td></tr>
-            </tbody>
-          </table>
-          <p class="card__note">Steady-state error: over the last second of the step task.</p>
+        <div class="race">
+          <div class="score other">
+            <p class="score__who" id="who-a">MPC</p>
+            <p class="score__now"><b id="now-a">0.0</b><small>mm</small></p>
+            <p class="score__rmse" id="rmse-a">&nbsp;</p>
+          </div>
+          <figure class="top">
+            <canvas id="top" aria-label="Top view of the fingertips; draw a path here for both grippers to follow"></canvas>
+            <figcaption>The fingertips from above, to scale: 12 mm on the soft axis, 4 mm on the stiff one. <b>Draw a path in the box.</b></figcaption>
+          </figure>
+          <div class="score ours">
+            <p class="score__who" id="who-b">Offset-free MPC</p>
+            <p class="score__now"><b id="now-b">0.0</b><small>mm</small></p>
+            <p class="score__rmse" id="rmse-b">&nbsp;</p>
+          </div>
         </div>
-      </section>
-
-      <section class="how">
-        <h2>What you are looking at</h2>
-        <ol>
-          <li>
-            <strong>The fingers.</strong> Each finger bends about two axes, a soft one and a stiff one. Every controller sees only the
-            three fingertips and sends one torque per axis, 50 times a second.
-          </li>
-          <li>
-            <strong>The models.</strong> MPC and MPPI plan ahead with a twin: a mass-spring model of each finger. The oracle twin is
-            fitted to the true motion; the two vision twins are identified from camera images, by colour markers or by CoTracker3
-            point tracks. PID uses no model at all.
-          </li>
-          <li>
-            <strong>The difference that matters.</strong> A twin with the wrong gain makes plain MPC settle beside the target.
-            Offset-free MPC estimates that offset as it goes and removes it, which is why even the least accurate vision twin can
-            steer the gripper well.
-          </li>
-        </ol>
+        <details class="knobs">
+          <summary>Compare other controllers</summary>
+          <div class="pick">
+            <div class="other"><span>Left</span><div class="seg" data-side="a" data-what="ctrl"></div><div class="seg" data-side="a" data-what="twin"></div></div>
+            <div class="ours"><span>Right</span><div class="seg" data-side="b" data-what="ctrl"></div><div class="seg" data-side="b" data-what="twin"></div></div>
+            <div><span>Fingers</span><div class="seg" id="gripper"><button type="button" class="is-on" data-gripper="homo">Three alike</button><button type="button" data-gripper="hetero">Three designs</button></div></div>
+          </div>
+        </details>
         <p class="fine">
-          The plant in the browser is the oracle twin (the benchmark's twin-as-plant mode, with the weights tuned for it), not the
-          PyBullet simulator, so the numbers differ from the paper's. The bending is drawn 25 times larger than it is. The PPO and
-          SAC policies are not part of the demo.
+          Live, not a video: both grippers run in your browser, each controller seeing only the fingertips. Here the plant is the twin fitted to the
+          true motion rather than the full simulator, so the live numbers differ from the benchmark; the bending is drawn 25 times larger.
         </p>
-      </section>
+
+        <section class="part">
+          <h2>On the simulator</h2>
+          <p class="part__line">Offset-free MPC, whose only model is a twin identified from camera images, steering the simulated gripper through a pebble strike and two balls it knows nothing about.</p>
+          <figure class="clip">
+            <video data-loop muted playsinline loop preload="metadata" poster="https://jerryplain.github.io/assets/img/projects/softtwinbench.jpg" src="https://jerryplain.github.io/assets/video/projects/softtwinbench-hd.mp4"></video>
+          </figure>
+          <div class="duels">
+            <div class="duel">
+              <h3>The twin from images, with and without offset correction <span>(tip error, lower is better)</span></h3>
+              <p class="ours"><b>0.84<small>mm</small></b><em>offset-free MPC</em><i style="--v: 6"></i></p>
+              <p class="other"><b>11.54<small>mm</small></b><em>MPC</em><i style="--v: 80"></i></p>
+            </div>
+            <div class="duel">
+              <h3>Offset-free MPC: a twin from images against one fitted to the true motion <span>(lower is better)</span></h3>
+              <p class="ours"><b>0.84<small>mm</small></b><em>from images</em><i style="--v: 6"></i></p>
+              <p class="other"><b>3.14<small>mm</small></b><em>true motion</em><i style="--v: 22"></i></p>
+            </div>
+            <div class="duel">
+              <h3>Against the best-tuned controller without a model <span>(lower is better)</span></h3>
+              <p class="ours"><b>0.84<small>mm</small></b><em>offset-free MPC</em><i style="--v: 6"></i></p>
+              <p class="other"><b>2.38<small>mm</small></b><em>PID, scheduled</em><i style="--v: 16.5"></i></p>
+            </div>
+          </div>
+          <p class="fine">
+            Tip RMSE over four tasks on the SoMo / PyBullet simulator, three identical fingers; with three different finger designs offset-free MPC
+            reaches 0.96 mm. Lengths are in the simulator&rsquo;s scaled units, where a finger is 2,000 mm long.
+            <a href="https://github.com/JerryPlain/SoftTwinBench#control-on-the-simulator">All eight controllers</a>
+          </p>
+        </section>
+
+        <section class="part">
+          <h2>More projects</h2>
+          <div class="more">
+          <a href="https://jerryplain.github.io/DeepUS-Nav/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-nav.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>DeepUS-Nav</b>
+            <span>Autonomous ultrasound navigation</span>
+          </a>
+          <a href="https://jerryplain.github.io/DeepUS-Sim/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-sim.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>DeepUS-Sim</b>
+            <span>Ultrasound simulation from CBCT</span>
+          </a>
+          <a href="https://jerryplain.github.io/AiNexGym/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/ainexgym.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>AiNexGym</b>
+            <span>Reinforcement learning for a humanoid</span>
+          </a>
+          </div>
+        </section>
+      </main>
 
       <footer class="foot">
-        <a href="https://github.com/JerryPlain/SoftTwinBench">Code on GitHub</a>
-        <span>·</span>
-        <a href="assets/trailer.mp4">Trailer</a>
+        <span>Shijie Zhou, 2026</span>
+        <a href="https://jerryplain.github.io/projects/">All projects</a>
       </footer>
-    </main>
+    </div>
     <script type="module" src="demo/app.js"></script>
   </body>
 </html>

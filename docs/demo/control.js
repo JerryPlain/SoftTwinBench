@@ -10,12 +10,31 @@ export const TASKS = {
   ellipse_slow: { label: "Slow ellipse", duration: 20, freq: [0.1, 0.1], phase: [0, 90] },
   ellipse_fast: { label: "Fast ellipse", duration: 10, freq: [0.4, 0.4], phase: [0, 90] },
   lissajous: { label: "Figure eight", duration: 20, freq: [0.15, 0.3], phase: [90, 0] },
+  drawn: { label: "Your path", duration: 8 },
 };
+
+// a path drawn by the visitor: points [major, minor] in metres, walked at an even speed
+const drawn = { pts: [[0, 0]], s: [0] };
+export function setPath(points, speed = 0.008) {
+  drawn.pts = points;
+  drawn.s = [0];
+  for (let i = 1; i < points.length; i++) drawn.s.push(drawn.s[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  TASKS.drawn.duration = Math.min(24, Math.max(4, drawn.s.at(-1) / speed));
+}
 
 // tasks.py: every finger tracks the same target, starting at the rest tip
 export function target(task, t, axis) {
   const T = TASKS[task];
   if (task === "step") return axis === 0 ? AMPLITUDE[0] : 0;
+  if (task === "drawn") {
+    const at = (Math.min(t, T.duration) / T.duration) * drawn.s.at(-1);
+    let i = 1;
+    while (i < drawn.s.length - 1 && drawn.s[i] < at) i++;
+    const a = drawn.pts[i - 1];
+    const b = drawn.pts[i] || a;
+    const f = drawn.s[i] > drawn.s[i - 1] ? Math.min(1, Math.max(0, (at - drawn.s[i - 1]) / (drawn.s[i] - drawn.s[i - 1]))) : 0;
+    return a[axis] + (b[axis] - a[axis]) * f;
+  }
   const tt = Math.min(t, T.duration);
   const phi = (T.phase[axis] * Math.PI) / 180;
   return AMPLITUDE[axis] * (Math.sin(2 * Math.PI * T.freq[axis] * tt + phi) - Math.sin(phi));
