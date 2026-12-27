@@ -1,29 +1,101 @@
-// SoftTwinBench: two copies of the soft gripper, each steered by its own
-// controller (control.js) after the same target. Below them, the fingertips seen
-// from above, to scale; a path drawn there becomes the target of both.
+// SoftTwinBench: two copies of the soft gripper, each steered by one of the
+// benchmark's eight controllers. On the four benchmark tasks they replay what the
+// benchmark recorded on the SoMo plant (control.js, Replay); on a path drawn in
+// the top view they run live in the browser (control.js, Run). Below: how the
+// two chosen controllers decide, and all eight on the simulator.
 import * as THREE from "three";
-import { AMPLITUDE, CONTROLLERS, Run, TASKS, TWINS, setPath, target } from "./control.js";
-import { createStage, fail, fit } from "./stage.js";
+import { AMPLITUDE, CONTROLLERS, PolicySet, Replay, Run, setPath } from "./control.js";
+import { bytes, createStage, fail, fit } from "./stage.js";
 
 const $ = (id) => document.getElementById(id);
 const EX = 25; // the bending, drawn 25 times larger
 const SIDES = { a: { x: -1.75, css: "#f08394", hex: 0xf08394 }, b: { x: 1.75, css: "#6fabec", hex: 0x6fabec } };
-const SHORT = { PID: "PID", MPC: "MPC", "MPC-OF": "Offset-free MPC", MPPI: "MPPI" };
-const TWIN_SHORT = { oracle: "true-motion twin", vision_classic: "twin from colour markers", vision_fm: "twin from point tracks" };
+const BENCH_TASKS = ["step", "ellipse_slow", "ellipse_fast", "lissajous"];
+const TWINS = ["oracle", "vision_classic", "vision_fm"];
+const TWIN = { oracle: "True motion", vision_classic: "Colour markers", vision_fm: "Point tracks" };
+const TWIN_SHORT = { oracle: ["True motion", "Truth"], vision_classic: ["Markers", "Markers"], vision_fm: ["Point tracks", "Tracks"] };
+const TWIN_LONG = { oracle: "twin fitted to the true motion", vision_classic: "twin from colour markers", vision_fm: "twin from point tracks" };
+const GRIPPER = { homo: "Three alike", hetero: "Three designs" };
+const ORDER = ["PID", "PID-GS", "PID-fuzzy", "MPC", "MPC-OF", "MPPI", "PPO", "SAC"];
+
+// what each controller is, in a line and a formula (src/softtwinbench/control)
+const INFO = {
+  PID: {
+    name: "PID",
+    kind: "No model",
+    line: "Reacts to the error it already has: one loop per finger and axis, gains tuned on the simulator.",
+    tex: [String.raw`u_k=\operatorname{sat}\big(k_p\,e_k+I_k+k_d\,D_k\big),\qquad e_k=r_k-z_k`, String.raw`I_{k+1}=I_k+k_i\,e_k\,\Delta t\ \text{(unsaturated)},\qquad D_k=a\,\tfrac{e_k-e_{k-1}}{\Delta t}+(1-a)\,D_{k-1}`],
+  },
+  "PID-GS": {
+    name: "PID, gain-scheduled",
+    kind: "No model",
+    line: "PID with three gain sets, tuned for small, medium and large targets; it switches to the set nearest the current target.",
+    tex: [String.raw`(k_p,k_i,k_d)_k=K_{j^\ast},\qquad j^\ast=\arg\min_j\,\big|\,s_j-|r_k|\,\big|`, String.raw`s=(4,\,12,\,24)\ \text{mm on the soft axis},\ (2,\,4,\,8)\ \text{on the stiff one}`],
+  },
+  "PID-fuzzy": {
+    name: "PID, fuzzy schedule",
+    kind: "No model",
+    line: "The same three gain sets, blended instead of switched: a Takagi–Sugeno fuzzy schedule.",
+    tex: [String.raw`K(|r_k|)=(1-w)\,K_j+w\,K_{j+1},\qquad w=\frac{|r_k|-s_j}{s_{j+1}-s_j}`],
+  },
+  MPC: {
+    name: "MPC",
+    kind: "Plans with the twin",
+    line: "Plans the next 0.4 s with the twin and applies the first torque. Whatever gain error the twin has becomes a steady offset.",
+    tex: [String.raw`\min_{u_0..u_{N-1}}\ \sum_{j=1}^{N-1}\|Cx_j-r_j\|_Q^2+\|x_N-x_s\|_P^2+\sum_{j=0}^{N-1}\|u_j-u_s\|_R^2`, String.raw`x_{j+1}=Ax_j+Bu_j,\qquad |u_j|\le u_{\max},\qquad N=20`],
+  },
+  "MPC-OF": {
+    name: "Offset-free MPC",
+    kind: "Plans with the twin",
+    line: "MPC that also estimates the constant offset between the twin and the gripper, and shifts its targets to cancel it.",
+    tex: [String.raw`\begin{bmatrix}\hat x\\ \hat d\end{bmatrix}\leftarrow\begin{bmatrix}\hat x\\ \hat d\end{bmatrix}+L\,\big(z_k-C\hat x-\hat d\big)`, String.raw`u_s=G^{-1}(r-\hat d),\qquad G=C\,(I-A)^{-1}B`],
+  },
+  MPPI: {
+    name: "MPPI",
+    kind: "Plans with the twin",
+    line: "Tries 256 noisy variations of its plan through the twin and averages them, weighted by cost. Same cost and observer as offset-free MPC.",
+    tex: [String.raw`U\leftarrow\sum_{k=1}^{256}w_k\,U_k,\qquad w_k\propto e^{-(J(U_k)-J_{\min})/\lambda}`, String.raw`U_k=\operatorname{clip}(U+\varepsilon_k),\qquad \varepsilon_k\ \text{correlated along the horizon}`],
+  },
+  PPO: {
+    name: "PPO",
+    kind: "Learned on the twin",
+    line: "A neural policy learned by trial and error on the twin alone, 10 M steps, never on the gripper. It sees the same 0.4 s preview as MPC.",
+    tex: [String.raw`u_k=u_{\text{scale}}\operatorname{clip}\big(\mu_\theta(o_k),-1,1\big)`, String.raw`\text{reward}=-\big(\|e_k/e_{\max}\|^2+\lambda\|a_k\|^2+\rho\,\|a_k-a_{k-1}\|^2\big)`],
+  },
+  SAC: {
+    name: "SAC",
+    kind: "Learned on the twin",
+    line: "Off-policy, entropy-regularised learning on the twin alone, 1 M steps; the same observation and reward as PPO.",
+    tex: [String.raw`u_k=u_{\text{scale}}\tanh\big(\mu_\theta(o_k)\big)`, String.raw`o_k=\big(r_{k+j}-z_k\big)_{j=0}^{20},\ z_k,\ \Delta z_k,\ \Delta z_{k-1},\ \textstyle\sum e,\ a_{k-1}`],
+  },
+};
+const kindOf = (ctrl) => (CONTROLLERS[ctrl].model ? "twin" : CONTROLLERS[ctrl].policy ? "policy" : "none");
+const keyOf = (sel) => (kindOf(sel.ctrl) === "twin" ? `${sel.ctrl}/${sel.twin}` : kindOf(sel.ctrl) === "policy" ? `${sel.ctrl}/vision_classic/s${sel.seed}` : sel.ctrl);
+const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+
+const katex = await import("katex").then((m) => m.default).catch(() => null);
 
 try {
-  const data = await (await fetch("demo/data/twins.json")).json();
-  start(data);
+  const [data, index, policies] = await Promise.all(["twins", "bench", "policies"].map((f) => fetch(`demo/data/${f}.json`).then((r) => r.json())));
+  start(data, index, policies);
 } catch (err) {
   fail($("stage"), err);
 }
 
-function start(data) {
-  const state = { a: { ctrl: "MPC", twin: "vision_fm" }, b: { ctrl: "MPC-OF", twin: "vision_fm" }, task: "ellipse_fast", gripper: "homo" };
+function start(data, index, policies) {
+  const state = { a: { ctrl: "MPC", twin: "vision_fm", seed: 0 }, b: { ctrl: "MPC-OF", twin: "vision_fm", seed: 0 }, task: "step", gripper: "homo" };
   const box = $("stage");
   const stage = createStage(box, { position: [0.0, -7.9, 3.7], target: [0, 0, 1.2], fov: 29, shadow: 3.6, distance: [3.5, 14], light: [-2.6, -4.2, 7], aspect: 1.7 });
   const { scene, camera, controls } = stage;
   stage.floor({ square: 0.5, radius: 9 });
+
+  const cache = {};
+  const load = (key, file, make) => (cache[key] ??= bytes(`demo/data/${file}`).then(make));
+  const bench = (g) => load(`bench/${g}`, index.grippers[g].file, (b) => b);
+  const policySet = (g, algo, seed) => {
+    const e = policies[`${g}/${algo}/s${seed}`];
+    return load(`policy/${g}/${algo}/${seed}`, e.file, (b) => new PolicySet(b, e));
+  };
 
   // ---------------------------------------------------------------- a soft finger: a ribbed tube
   // along the backbone, rebuilt in place every frame
@@ -110,17 +182,15 @@ function start(data) {
       const tip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 32, 20), new THREE.MeshStandardMaterial({ color: SIDES[side].hex, roughness: 0.35 }));
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.014, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
       group.add(mesh, tip, ring);
-      return { f, mesh, tip, ring, ribs: Math.max(6, f.n || 8), dz: f.z[1] - f.z[0] };
+      return { f, mesh, tip, ring, ribs: Math.max(6, f.n || 8) };
     });
-    // the target's path at the height of each tip, dashed
-    const paths = fingers.map((F) => {
+    const paths = fingers.map(() => {
       const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.045, gapSize: 0.035, transparent: true, opacity: 0.5 }));
       group.add(line);
       return line;
     });
     scene.add(group);
     rigs[side] = { group, fingers, paths };
-    drawPaths(side);
   }
   function local(f, major, minor, z) {
     const a = (f.yaw_deg * Math.PI) / 180;
@@ -128,22 +198,27 @@ function start(data) {
     const ly = EX * major;
     return new THREE.Vector3(f.position[0] + Math.cos(a) * lx - Math.sin(a) * ly, f.position[1] + Math.sin(a) * lx + Math.cos(a) * ly, z);
   }
-  function drawPaths(side) {
-    const rig = rigs[side];
-    rig.fingers.forEach((F, i) => {
-      const pts = [];
-      const D = TASKS[state.task].duration;
-      const tz = F.f.z.at(-1) + 0.02;
-      if (state.task !== "step") for (let k = 0; k <= 300; k++) pts.push(local(F.f, target(state.task, (k / 300) * D, 0), target(state.task, (k / 300) * D, 1), tz));
-      rig.paths[i].geometry.dispose();
-      rig.paths[i].geometry = new THREE.BufferGeometry().setFromPoints(pts.length ? pts : [new THREE.Vector3(), new THREE.Vector3()]);
-      rig.paths[i].computeLineDistances();
-      rig.paths[i].visible = pts.length > 0;
-    });
+  // the target's path at the height of each tip, dashed
+  let refPath = [];
+  function drawPaths() {
+    const run = runs.a;
+    refPath = [];
+    if (state.task !== "step") for (let k = 0; k <= run.steps; k += 2) refPath.push(run.refAt(k));
+    for (const side of ["a", "b"]) {
+      const rig = rigs[side];
+      rig.fingers.forEach((F, i) => {
+        const tz = F.f.z.at(-1) + 0.02;
+        const pts = refPath.map(([maj, min]) => local(F.f, maj, min, tz));
+        rig.paths[i].geometry.dispose();
+        rig.paths[i].geometry = new THREE.BufferGeometry().setFromPoints(pts.length ? pts : [new THREE.Vector3(), new THREE.Vector3()]);
+        rig.paths[i].computeLineDistances();
+        rig.paths[i].visible = pts.length > 0;
+      });
+    }
   }
   function pose(side, run) {
     const rig = rigs[side];
-    const t = run.k * run.dt;
+    const [rmaj, rmin] = run.refAt(run.k);
     rig.fingers.forEach((F, fi) => {
       const nodes = run.backbone(fi, EX).map((p) => new THREE.Vector3(...p));
       nodes.unshift(new THREE.Vector3(F.f.position[0], F.f.position[1], 0.3));
@@ -151,69 +226,130 @@ function start(data) {
       nodes.push(last.clone().add(last.clone().sub(nodes.at(-2)).setLength(0.12)));
       shape(F.mesh, nodes, F.ribs, 0.165);
       F.tip.position.copy(nodes.at(-1));
-      F.ring.position.copy(local(F.f, target(state.task, t, 0), target(state.task, t, 1), F.f.z.at(-1) + 0.12));
+      F.ring.position.copy(local(F.f, rmaj, rmin, F.f.z.at(-1) + 0.12));
     });
   }
 
-  // ---------------------------------------------------------------- the runs
-  let runs = {};
+  // ---------------------------------------------------------------- the runs: recorded or live
+  let runs = null;
   let hold = 0;
+  let token = 0;
   const trails = { a: [], b: [] };
-  function restart() {
-    for (const side of ["a", "b"]) {
-      runs[side] = new Run(data, state.gripper, state[side].ctrl, state[side].twin, state.task);
-      trails[side].length = 0;
-      $(`who-${side}`).textContent = `${SHORT[state[side].ctrl]}${CONTROLLERS[state[side].ctrl].model ? `, ${TWIN_SHORT[state[side].twin]}` : ", no model"}`;
+  async function restart() {
+    const my = ++token;
+    const live = state.task === "drawn";
+    box.classList.toggle("is-live", live);
+    $("note").innerHTML = live
+      ? "Live in your browser, on the twin fitted to the true motion. <b>Click a finger</b> to flick it."
+      : "Recorded on the SoMo simulator: the benchmark&rsquo;s own runs. <b>Draw a path in the box</b> to run both live.";
+    const made = {};
+    try {
+      for (const side of ["a", "b"]) {
+        const sel = state[side];
+        if (live) {
+          const ps = CONTROLLERS[sel.ctrl].policy ? await policySet(state.gripper, sel.ctrl, sel.seed) : null;
+          made[side] = new Run(data, state.gripper, sel.ctrl, sel.twin, "drawn", ps);
+        } else made[side] = new Replay(index, await bench(state.gripper), data, state.gripper, keyOf(sel), state.task);
+      }
+    } catch (err) {
+      return fail(box, err);
     }
+    if (my !== token) return;
+    runs = made;
     hold = 0;
+    trails.a.length = trails.b.length = 0;
+    drawPaths();
   }
-  restart();
-  build("a");
-  build("b");
+  function rebuild() {
+    build("a");
+    build("b");
+    restart();
+  }
 
-  // ---------------------------------------------------------------- choosing
+  // ---------------------------------------------------------------- choosing: task, gripper, controllers
   const tasks = $("tasks");
   function setTask(task) {
     state.task = task;
     tasks.querySelectorAll("button").forEach((b) => b.classList.toggle("is-on", b.dataset.task === task));
     restart();
-    drawPaths("a");
-    drawPaths("b");
   }
   tasks.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (b && !b.disabled) setTask(b.dataset.task);
   });
-  for (const el of document.querySelectorAll(".pick .seg[data-side]")) {
-    const { side, what } = el.dataset;
-    const options = what === "ctrl" ? Object.keys(CONTROLLERS) : Object.keys(TWINS);
-    for (const o of options) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = what === "ctrl" ? SHORT[o] : { oracle: "True motion", vision_classic: "Markers", vision_fm: "Point tracks" }[o];
-      b.classList.toggle("is-on", state[side][what] === o);
-      b.addEventListener("click", () => {
-        state[side][what] = o;
-        el.querySelectorAll("button").forEach((x) => x.classList.toggle("is-on", x === b));
-        restart();
-      });
-      el.append(b);
-    }
-  }
   $("gripper").addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
+    if (!b || b.dataset.gripper === state.gripper) return;
     state.gripper = b.dataset.gripper;
     $("gripper").querySelectorAll("button").forEach((x) => x.classList.toggle("is-on", x === b));
-    restart();
-    build("a");
-    build("b");
+    rebuild();
+    explain();
   });
 
-  // ---------------------------------------------------------------- flicking a finger, on both grippers
+  const closeMenus = () => {
+    for (const s of ["a", "b"]) {
+      $(`menu-${s}`).hidden = true;
+      $(`who-${s}`).setAttribute("aria-expanded", "false");
+    }
+  };
+  function choose(side) {
+    const sel = state[side];
+    $(`name-${side}`).textContent = INFO[sel.ctrl].name;
+    $(`menu-${side}`).querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b.dataset.ctrl === sel.ctrl));
+    const vary = $(`vary-${side}`);
+    const k = kindOf(sel.ctrl);
+    vary.innerHTML = "";
+    const opts = k === "twin" ? TWINS.map((t) => [t, TWIN_SHORT[t]]) : k === "policy" ? [0, 1, 2].map((s) => [s, [`Seed ${s}`, `Seed ${s}`]]) : [];
+    vary.hidden = !opts.length;
+    for (const [v, [long, short]] of opts) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = long === short ? long : `<span class="long">${long}</span><span class="short">${short}</span>`;
+      b.classList.toggle("is-on", (k === "twin" ? sel.twin : sel.seed) === v);
+      b.addEventListener("click", () => {
+        if (k === "twin") sel.twin = v;
+        else sel.seed = v;
+        choose(side);
+        restart();
+        explain();
+      });
+      vary.append(b);
+    }
+  }
+  for (const side of ["a", "b"]) {
+    const btn = $(`who-${side}`);
+    const menu = $(`menu-${side}`);
+    for (const c of ORDER) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "option");
+      b.dataset.ctrl = c;
+      b.innerHTML = `<b>${INFO[c].name}</b><span>${INFO[c].kind}</span>`;
+      b.addEventListener("click", () => {
+        state[side].ctrl = c;
+        closeMenus();
+        choose(side);
+        restart();
+        explain();
+        btn.focus();
+      });
+      menu.append(b);
+    }
+    btn.addEventListener("click", () => {
+      const open = menu.hidden;
+      closeMenus();
+      menu.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+    });
+    choose(side);
+  }
+  addEventListener("click", (e) => !e.target.closest(".who") && closeMenus());
+  addEventListener("keydown", (e) => e.key === "Escape" && closeMenus());
+
+  // ---------------------------------------------------------------- flicking a finger, on both grippers (live only)
   const flick = (fi) => {
+    if (!runs || !box.classList.contains("is-live")) return;
     for (const r of Object.values(runs)) r.poke(fi, 0.06, 3); // a tap: some 15-25 mm at the tip
-    $("hint").classList.add("is-done");
   };
   $("flick").addEventListener("click", () => flick(Math.floor(Math.random() * rigs.a.fingers.length)));
   const ray = new THREE.Raycaster();
@@ -234,7 +370,7 @@ function start(data) {
   });
   canvas.addEventListener("pointermove", (e) => {
     if (e.buttons) return;
-    canvas.style.cursor = aim(e) ? "pointer" : "";
+    canvas.style.cursor = box.classList.contains("is-live") && aim(e) ? "pointer" : "";
   });
   controls.addEventListener("start", () => $("hint").classList.add("is-done"));
 
@@ -268,8 +404,7 @@ function start(data) {
     stroke = null;
     if (pts.length < 4) return;
     setPath(pts);
-    const b = tasks.querySelector("[data-task=drawn]");
-    b.disabled = false;
+    tasks.querySelector("[data-task=drawn]").disabled = false;
     setTask("drawn");
   };
   top.addEventListener("pointerup", finish);
@@ -277,7 +412,6 @@ function start(data) {
 
   function drawTop() {
     const { ctx, w, h } = fit(top);
-    // the reach, and the rest position
     ctx.strokeStyle = "rgb(255 255 255 / 0.07)";
     ctx.lineWidth = 1;
     for (let i = 1; i < 6; i++) {
@@ -290,15 +424,11 @@ function start(data) {
     ctx.moveTo(0, h / 2);
     ctx.lineTo(w, h / 2);
     ctx.stroke();
-    // the target's path
-    const D = TASKS[state.task].duration;
+    if (!runs) return;
     ctx.setLineDash([4, 4]);
     ctx.strokeStyle = "rgb(255 255 255 / 0.45)";
     ctx.beginPath();
-    for (let k = 0; k <= 240; k++) {
-      const [x, y] = toBox(w, h, target(state.task, (k / 240) * D, 0), target(state.task, (k / 240) * D, 1));
-      k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    }
+    refPath.forEach(([maj, min], k) => (k ? ctx.lineTo(...toBox(w, h, maj, min)) : ctx.moveTo(...toBox(w, h, maj, min))));
     ctx.stroke();
     ctx.setLineDash([]);
     // the last few seconds of the first fingertip of each gripper
@@ -322,13 +452,16 @@ function start(data) {
         ctx.fill();
       }
     }
-    const t = runs.a.k * runs.a.dt;
-    const [tx, ty] = toBox(w, h, target(state.task, t, 0), target(state.task, t, 1));
+    const [tx, ty] = toBox(w, h, ...runs.a.refAt(runs.a.k));
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(tx, ty, 7, 0, 2 * Math.PI);
     ctx.stroke();
+    ctx.font = "13px 'Source Serif 4', Georgia, serif";
+    ctx.fillStyle = "rgb(255 255 255 / 0.45)";
+    ctx.textAlign = "right";
+    ctx.fillText(`${(runs.a.k * runs.a.dt).toFixed(1)} / ${(runs.a.steps * runs.a.dt).toFixed(0)} s`, w - 10, 18);
     if (stroke && stroke.length > 1) {
       ctx.strokeStyle = "#ecba55";
       ctx.lineWidth = 2.5;
@@ -339,18 +472,75 @@ function start(data) {
     }
   }
 
+  // ---------------------------------------------------------------- how the two decide, and all eight
+  const score = (g, key) => {
+    const s = index.grippers[g].scores[key];
+    return { rmse: mean(BENCH_TASKS.map((t) => s[t].rmse_mm)), sse: s.step.sse_mm };
+  };
+  const tex = (src) => (katex ? katex.renderToString(src, { displayMode: true, throwOnError: false }) : `<code>${src}</code>`);
+  function explain() {
+    for (const side of ["a", "b"]) {
+      const sel = state[side];
+      const info = INFO[sel.ctrl];
+      const key = keyOf(sel);
+      const [h, e] = ["homo", "hetero"].map((g) => score(g, key));
+      const here = state.gripper === "homo" ? h : e;
+      const variant = kindOf(sel.ctrl) === "twin" ? `with the ${TWIN_LONG[sel.twin]}` : kindOf(sel.ctrl) === "policy" ? `trained on the twin from colour markers, seed ${sel.seed}` : "";
+      $(`how-${side}`).innerHTML = `
+        <p class="how__kind">${info.kind}</p>
+        <h3>${info.name}</h3>
+        ${variant ? `<p class="how__variant">${variant}</p>` : ""}
+        <p class="how__line">${info.line}</p>
+        <div class="how__tex">${info.tex.map(tex).join("")}</div>
+        <dl class="how__stats">
+          <div><dt>Mean error, three alike</dt><dd>${h.rmse.toFixed(2)}<small>mm</small></dd></div>
+          <div><dt>Mean error, three designs</dt><dd>${e.rmse.toFixed(2)}<small>mm</small></dd></div>
+          <div><dt>Steady state, ${GRIPPER[state.gripper].toLowerCase()}</dt><dd>${here.sse.toFixed(2)}<small>mm</small></dd></div>
+        </dl>`;
+    }
+    board();
+  }
+  const ROWS = [["PID"], ["PID-GS"], ["PID-fuzzy"], ...["MPC", "MPC-OF", "MPPI"].flatMap((c) => TWINS.map((t) => [c, t])), ["PPO"], ["SAC"]];
+  function board() {
+    const g = state.gripper;
+    const rows = ROWS.map(([c, t]) => {
+      const kind = kindOf(c);
+      const keys = kind === "policy" ? [0, 1, 2].map((s) => `${c}/vision_classic/s${s}`) : [t ? `${c}/${t}` : c];
+      const v = mean(keys.map((k) => score(g, k).rmse));
+      const on = ["a", "b"].filter((s) => state[s].ctrl === c && (kind !== "twin" || state[s].twin === t));
+      return { label: INFO[c].name, sub: t ? TWIN[t] : kind === "policy" ? "mean of 3 seeds" : "", v, on };
+    });
+    const max = Math.max(...rows.map((r) => r.v));
+    $("board-title").textContent = GRIPPER[g].toLowerCase();
+    $("board").innerHTML = rows
+      .map(({ label, sub, v, on }) => {
+        const c = on.includes("b") ? "ours" : on.includes("a") ? "other" : "";
+        return `<div class="board__row ${c}"><span class="board__name">${label}${sub ? ` <em>${sub}</em>` : ""}</span><span class="board__bar"><i style="width:${(100 * v) / max}%"></i></span><b>${v.toFixed(2)}<small>mm</small></b></div>`;
+      })
+      .join("");
+  }
+  explain();
+
   // ---------------------------------------------------------------- the loop
   let owed = 0;
   let shown = 0;
   const now = { a: 0, b: 0 };
+  rebuild();
   stage.run((dt, time) => {
+    if (!runs) return;
     owed += dt;
     let n = 0;
-    while (owed >= runs.a.dt && n++ < 4) {
-      owed -= runs.a.dt;
+    const step = runs.a.dt;
+    while (owed >= step && n++ < 4) {
+      owed -= step;
       if (runs.a.done && runs.b.done) {
-        hold += runs.a.dt;
-        if (hold > 1.6) restart();
+        hold += step;
+        if (hold > 1.6) {
+          hold = 0;
+          runs.a.reset();
+          runs.b.reset();
+          trails.a.length = trails.b.length = 0;
+        }
         continue;
       }
       for (const side of ["a", "b"]) {
@@ -372,8 +562,7 @@ function start(data) {
       shown = time;
       for (const side of ["a", "b"]) {
         $(`now-${side}`).textContent = now[side].toFixed(1);
-        const m = runs[side].metrics();
-        $(`rmse-${side}`).textContent = `${m.rmse.toFixed(2)} mm over the run`;
+        $(`rmse-${side}`).textContent = `${runs[side].metrics().rmse.toFixed(2)} mm over the run`;
       }
     }
   });

@@ -1,8 +1,10 @@
-// The benchmark in the browser: scripts/benchmark.py --plant twin. The oracle
-// twin is the plant; PID, MPC, offset-free MPC and MPPI drive it, ported from
-// src/softtwinbench/control (pid.py, tracking.py, mpc.py, mppi.py). Every
-// finger axis is an independent chain, so each controller runs one small
-// problem per axis; scripts/export_web_demo.py builds the matrices.
+// The benchmark in the browser. `Run` is scripts/benchmark.py --plant twin: the
+// oracle twin is the plant, and the eight controllers drive it, ported from
+// src/softtwinbench/control (pid.py, tracking.py, mpc.py, mppi.py, rl.py).
+// Every finger axis is an independent chain, so each model-based controller
+// runs one small problem per axis; scripts/export_web_demo.py builds the
+// matrices and exports the trained policies. `Replay` plays back what the
+// benchmark recorded on the SoMo plant, through the same interface.
 
 export const AMPLITUDE = [0.012, 0.004]; // m, [major, minor]
 export const TASKS = {
@@ -151,7 +153,7 @@ class TwinAxis {
 
 // min U^T H U + f^T U on |U| <= u_max: accelerated projected gradient (FISTA),
 // warm-started from the shifted previous plan
-function solveBoxQP(H, f, U, lip, umax, iters = 70) {
+function solveBoxQP(H, f, U, lip, umax, iters = 200) {
   const N = f.length;
   const Y = Float64Array.from(U);
   let prev = Float64Array.from(U);
@@ -171,9 +173,13 @@ function solveBoxQP(H, f, U, lip, umax, iters = 70) {
 
 export const CONTROLLERS = {
   PID: { label: "PID", model: false },
+  "PID-GS": { label: "PID, gain-scheduled", model: false, schedule: "constant" },
+  "PID-fuzzy": { label: "PID, fuzzy schedule", model: false, schedule: "linear" },
   MPC: { label: "MPC", model: true, observer: "nominal" },
   "MPC-OF": { label: "Offset-free MPC", model: true, observer: "offset_free" },
   MPPI: { label: "MPPI", model: true, observer: "offset_free" },
+  PPO: { label: "PPO", model: false, policy: true },
+  SAC: { label: "SAC", model: false, policy: true },
 };
 export const TWINS = {
   oracle: "Oracle twin",
@@ -181,9 +187,80 @@ export const TWINS = {
   vision_fm: "Vision twin · CoTracker3",
 };
 
+// ---------------------------------------------------------------- the trained policies (rl.py)
+function half(buffer, at, n) {
+  const h = new Uint16Array(buffer, at, n);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const e = (h[i] >> 10) & 31;
+    const f = h[i] & 1023;
+    out[i] = (h[i] >> 15 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + f / 1024) : 2 ** -14 * (f / 1024));
+  }
+  return out;
+}
+
+/** One finger's actor: normalise the observation, two hidden layers, the action in [-1, 1]. */
+class Actor {
+  constructor(buffer, m) {
+    this.m = m;
+    this.mean = new Float32Array(buffer, m.obs_mean, m.obs_size);
+    this.scale = Float32Array.from(new Float32Array(buffer, m.obs_var, m.obs_size), (v) => 1 / Math.sqrt(v + m.epsilon));
+    this.layers = m.layers.map(({ shape: [rows, cols], w, b }) => ({ rows, cols, W: half(buffer, w, rows * cols), b: new Float32Array(buffer, b, rows), out: new Float32Array(rows) }));
+    this.x = new Float32Array(m.obs_size);
+  }
+  act(obs) {
+    const { x, mean, scale, m } = this;
+    for (let i = 0; i < x.length; i++) x[i] = Math.max(-m.clip_obs, Math.min(m.clip_obs, (obs[i] - mean[i]) * scale[i]));
+    let h = x;
+    this.layers.forEach(({ rows, cols, W, b, out }, l) => {
+      for (let i = 0, k = 0; i < rows; i++) {
+        let v = b[i];
+        for (let j = 0; j < cols; j++, k++) v += W[k] * h[j];
+        out[i] = l === 2 ? v : m.activation === "tanh" ? Math.tanh(v) : Math.max(0, v);
+      }
+      h = out;
+    });
+    return m.output === "tanh" ? [Math.tanh(h[0]), Math.tanh(h[1])] : [Math.max(-1, Math.min(1, h[0])), Math.max(-1, Math.min(1, h[1]))];
+  }
+}
+
+/** rl.TipFeatures: what a policy sees, from the measured tip and the reference preview. */
+class TipFeatures {
+  constructor(m) {
+    this.e = m.e_max;
+    this.dt = m.dt;
+    this.leak = Math.exp(-m.dt / m.integral_tau_s);
+    this.H = m.horizon;
+    this.obs = new Float32Array(2 * (this.H + 1) + 10);
+  }
+  reset(z) {
+    this.z1 = [z[0] / this.e[0], z[1] / this.e[1]];
+    this.z2 = [...this.z1];
+    this.integral = [0, 0];
+    this.aPrev = [0, 0];
+  }
+  observe(z, wins) {
+    const zn = [z[0] / this.e[0], z[1] / this.e[1]];
+    const o = this.obs;
+    for (let j = 0; j <= this.H; j++) for (let ax = 0; ax < 2; ax++) o[2 * j + ax] = wins[ax][j] / this.e[ax] - zn[ax];
+    for (let ax = 0; ax < 2; ax++) this.integral[ax] = Math.max(-10, Math.min(10, this.leak * this.integral[ax] + this.dt * (wins[ax][0] / this.e[ax] - zn[ax])));
+    o.set([zn[0], zn[1], zn[0] - this.z1[0], zn[1] - this.z1[1], this.z1[0] - this.z2[0], this.z1[1] - this.z2[1], ...this.integral, ...this.aPrev], 2 * (this.H + 1));
+    this.z2 = this.z1;
+    this.z1 = zn;
+    return o;
+  }
+}
+
+/** The actors of one gripper, algorithm and seed (policies.json + its .bin.gz). */
+export class PolicySet {
+  constructor(buffer, entry) {
+    this.fingers = entry.fingers.map((m) => ({ m, actor: new Actor(buffer, m) }));
+  }
+}
+
 // one episode: a plant, a controller and a task, stepped at the control period
 export class Run {
-  constructor(data, gripper, ctrl, twin, task) {
+  constructor(data, gripper, ctrl, twin, task, policies = null) {
     const G = data.grippers[gripper];
     this.data = data;
     this.G = G;
@@ -197,11 +274,15 @@ export class Run {
     if (spec.model) {
       this.model = G.twins[twin].map((f) => ({ major: new TwinAxis(f.major, spec.observer, this.N), minor: new TwinAxis(f.minor, spec.observer, this.N) }));
     }
-    if (ctrl === "PID") {
+    if (ctrl.startsWith("PID")) {
       const p = G.pid;
-      this.pid = { kp: p.kp, ki: p.ki, kd: p.kd, a: p.d_filter };
+      this.pid = { kp: p.kp, ki: p.ki, kd: p.kd, a: p.d_filter, schedule: spec.schedule, s: G.pid_schedule };
     }
     if (ctrl === "MPPI") this.mppi = G.mppi;
+    if (spec.policy) {
+      if (!policies) throw new Error(`${ctrl} needs its trained policies`);
+      this.policy = policies.fingers.map(({ m, actor }) => ({ m, actor, feat: new TipFeatures(m) }));
+    }
     this.steps = Math.round(TASKS[task].duration / this.dt);
     this.reset();
   }
@@ -220,6 +301,7 @@ export class Run {
     this.rand = rng(0);
     this.disturb = new Float64Array(nl);
     this.history = []; // per step: { t, tips: [[maj, min] per finger], ref: [maj, min], err }
+    this.fresh = true;
     this.sq = 0;
     this.count = 0;
     this.ms = 0;
@@ -248,18 +330,19 @@ export class Run {
     const nF = this.fingers.length;
     const u = new Float64Array(nF * 2);
     const r = [target(this.task, this.k * this.dt, 0), target(this.task, this.k * this.dt, 1)];
-    if (this.ctrl === "PID") {
-      const { kp, ki, kd, a } = this.pid;
+    if (this.pid) {
+      const { a } = this.pid;
       const prev = this.ePrev;
       const e = new Float64Array(nF * 2);
       for (let f = 0; f < nF; f++) {
         for (let ax = 0; ax < 2; ax++) {
           const i = f * 2 + ax;
+          const [kp, ki, kd] = this.gains(f, ax, r[ax]);
           e[i] = r[ax] - tips[f][ax];
           if (prev) this.deriv[i] = a * ((e[i] - prev[i]) / this.dt) + (1 - a) * this.deriv[i];
-          const raw = kp[i] * e[i] + this.integral[i] + kd[i] * this.deriv[i];
+          const raw = kp * e[i] + this.integral[i] + kd * this.deriv[i];
           const v = Math.max(-this.umax, Math.min(this.umax, raw));
-          if (v === raw) this.integral[i] += ki[i] * e[i] * this.dt;
+          if (v === raw) this.integral[i] += ki * e[i] * this.dt;
           u[i] = v;
         }
       }
@@ -267,6 +350,17 @@ export class Run {
       return u;
     }
     const wins = [this.window(0), this.window(1)];
+    if (this.policy) {
+      this.policy.forEach(({ m, actor, feat }, f) => {
+        if (this.fresh) feat.reset(tips[f]);
+        const act = actor.act(feat.observe(tips[f], wins));
+        feat.aPrev = act;
+        u[f * 2] = m.u_scale[0] * act[0];
+        u[f * 2 + 1] = m.u_scale[1] * act[1];
+      });
+      this.fresh = false;
+      return u;
+    }
     for (let f = 0; f < nF; f++) {
       const axes = [this.model[f].major, this.model[f].minor];
       axes.forEach((m, ax) => m.correct(tips[f][ax]));
@@ -282,6 +376,27 @@ export class Run {
       axes.forEach((m, ax) => m.predict(u[f * 2 + ax]));
     }
     return u;
+  }
+
+  // pid.py: the gains of one loop, constant or scheduled on the reference magnitude |r|
+  gains(f, ax, r) {
+    const { kp, ki, kd, schedule, s } = this.pid;
+    const i = f * 2 + ax;
+    if (!schedule) return [kp[i], ki[i], kd[i]];
+    const K = s.knots.length / 2;
+    const knot = (j) => s.knots[j * 2 + ax];
+    const at = (g, j) => g[j * this.fingers.length * 2 + i];
+    const m = Math.abs(r);
+    if (schedule === "constant") {
+      let best = 0;
+      for (let j = 1; j < K; j++) if (Math.abs(knot(j) - m) < Math.abs(knot(best) - m)) best = j;
+      return [at(s.kp, best), at(s.ki, best), at(s.kd, best)];
+    }
+    const c = Math.min(Math.max(m, knot(0)), knot(K - 1));
+    let j = 0;
+    while (j < K - 2 && knot(j + 1) <= c) j++;
+    const w = (c - knot(j)) / (knot(j + 1) - knot(j));
+    return [s.kp, s.ki, s.kd].map((g) => (1 - w) * at(g, j) + w * at(g, j + 1));
   }
 
   // mppi.py for one finger: K perturbed plans scored with the condensed cost of both axes
@@ -343,7 +458,7 @@ export class Run {
     let e2 = 0;
     for (const tp of tips) e2 += (tp[0] - r[0]) ** 2 + (tp[1] - r[1]) ** 2;
     this.sq += e2;
-    this.count += tips.length * 2;
+    this.count += tips.length; // metrics.py: RMS of the Euclidean tip error over steps and fingers
     this.history.push({ t: this.k * this.dt, tips, ref: r, err: Math.sqrt(e2 / tips.length) });
     if (this.k >= this.steps) this.done = true;
   }
@@ -365,6 +480,10 @@ export class Run {
     return { rmse, steady, msPerStep: this.k ? this.ms / this.k : 0 };
   }
 
+  refAt(k) {
+    return [target(this.task, k * this.dt, 0), target(this.task, k * this.dt, 1)];
+  }
+
   // node positions of a finger in the world, bending scaled by `ex` for the eye
   backbone(fi, ex) {
     const geo = this.G.fingers[fi];
@@ -379,5 +498,72 @@ export class Run {
       pts.push([geo.position[0] + c * lx - s * ly, geo.position[1] + s * lx + c * ly, geo.position[2] + geo.z[i]]);
     }
     return pts;
+  }
+}
+
+// ---------------------------------------------------------------- the benchmark, as recorded on the SoMo plant
+/** One recorded run (bench.json + bench_<gripper>.bin.gz): the same interface as Run. */
+export class Replay {
+  constructor(index, buffer, data, gripper, key, task) {
+    const G = index.grippers[gripper];
+    const T = G.tasks[task];
+    this.G = data.grippers[gripper];
+    this.dt = index.dt;
+    this.unit = index.tip_unit;
+    this.steps = T.steps - 1;
+    this.nF = this.G.fingers.length;
+    this.ref = new Int16Array(buffer, T.ref, T.steps * 2);
+    this.tip = new Int16Array(buffer, T.tips[key], T.steps * this.nF * 2);
+    this.score = G.scores[key][task];
+    this.task = task;
+    this.recorded = true;
+    this.reset();
+  }
+  reset() {
+    this.k = 0;
+    this.sq = 0;
+    this.count = 0;
+    this.history = [];
+    this.done = false;
+  }
+  refAt(k) {
+    const i = Math.min(k, this.steps) * 2;
+    return [this.ref[i] * this.unit, this.ref[i + 1] * this.unit];
+  }
+  tipsAt(k) {
+    const o = Math.min(k, this.steps) * this.nF * 2;
+    return Array.from({ length: this.nF }, (_, f) => [this.tip[o + f * 2] * this.unit, this.tip[o + f * 2 + 1] * this.unit]);
+  }
+  tips() {
+    return this.tipsAt(this.k);
+  }
+  step() {
+    if (this.done) return;
+    this.k++;
+    const tips = this.tips();
+    const r = this.refAt(this.k);
+    let e2 = 0;
+    for (const tp of tips) e2 += (tp[0] - r[0]) ** 2 + (tp[1] - r[1]) ** 2;
+    this.sq += e2;
+    this.count += tips.length;
+    this.history.push({ t: this.k * this.dt, tips, ref: r, err: Math.sqrt(e2 / tips.length) });
+    if (this.k >= this.steps) this.done = true;
+  }
+  poke() {}
+  metrics() {
+    return { rmse: this.count ? Math.sqrt(this.sq / this.count) * 1e3 : 0, steady: this.done ? this.score.sse_mm : null, msPerStep: this.score.compute_ms };
+  }
+  // the whole finger from its recorded tip, along the finger's static deflection shape
+  backbone(fi, ex) {
+    const geo = this.G.fingers[fi];
+    const [maj, min] = this.tips()[fi];
+    const a = (geo.yaw_deg * Math.PI) / 180;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    return geo.z.map((z, i) => {
+      const lx = ex * min * geo.shape.minor[i];
+      const ly = ex * maj * geo.shape.major[i];
+      return [geo.position[0] + c * lx - s * ly, geo.position[1] + s * lx + c * ly, geo.position[2] + z];
+    });
   }
 }

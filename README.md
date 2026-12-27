@@ -17,8 +17,8 @@ the identification cameras, tip tracking through a pebble strike, a ball rolled 
 by friction alone. Every frame is a simulated SoMo / PyBullet state; the objects are unknown to the controller.
 <a href="docs/assets/trailer.mp4">Full video (1080p, 50 fps)</a> &middot; rendered by <code>scripts/render_trailer.py</code>.</sub>
 
-**[Interactive demo](https://jerryplain.github.io/SoftTwinBench/)**: draw a path for the fingertips and watch nominal and
-offset-free MPC follow it side by side, live in your browser.
+**[Interactive demo](https://jerryplain.github.io/SoftTwinBench/)**: pick any two of the eight controllers, replay their
+benchmark runs on the simulator, or draw a path and run them live in your browser.
 
 </div>
 
@@ -225,6 +225,7 @@ EGL_PLATFORM=surfaceless python scripts/render_hero.py \
     --config configs/benchmark.yaml configs/tuned/MPC-OF_vision_classic_somo_homo.yaml
 pip install -e ".[render]"                                          # ffmpeg for the trailer
 python scripts/render_trailer.py --workers 16                       # CPU; on a GPU node: --renderer gl
+python scripts/export_web_demo.py --benchmark results/benchmark --policies runs/rl   # the web demo's data
 ```
 
 Rendering uses PyBullet's OpenGL renderer through EGL; Mesa's software rasteriser works without a GPU.

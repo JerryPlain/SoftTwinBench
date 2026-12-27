@@ -4,24 +4,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>SoftTwinBench: Physics Twins of a Soft Gripper, Identified from Camera Images</title>
-    <meta name="description" content="Two soft grippers, one model identified from camera images, two controllers. Draw a path and watch both follow it, live in your browser." />
+    <meta name="description" content="Two soft grippers, eight controllers, one model identified from camera images. Replay the benchmark on the simulator, or draw a path and run them live in your browser." />
     <meta property="og:title" content="SoftTwinBench: Physics Twins of a Soft Gripper, Identified from Camera Images" />
-    <meta property="og:description" content="Two soft grippers, one model identified from camera images, two controllers. Draw a path and watch both follow it, live in your browser." />
+    <meta property="og:description" content="Two soft grippers, eight controllers, one model identified from camera images. Replay the benchmark on the simulator, or draw a path and run them live in your browser." />
     <meta property="og:image" content="https://jerryplain.github.io/assets/img/projects/softtwinbench.jpg" />
     <meta name="theme-color" content="#0e141c" />
     <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
-    <link rel="stylesheet" href="demo/showcase.css?v=0f2efe5f6e" />
-    <link rel="stylesheet" href="demo/demo.css?v=0f2efe5f6e" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+    <link rel="stylesheet" href="demo/showcase.css?v=082aec67bf" />
+    <link rel="stylesheet" href="demo/demo.css?v=082aec67bf" />
     <script type="importmap">
       {
         "imports": {
           "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
           "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-          "./demo/control.js": "./demo/control.js?v=0f2efe5f6e",
-          "./demo/stage.js": "./demo/stage.js?v=0f2efe5f6e"
+          "katex": "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.mjs",
+          "./demo/control.js": "./demo/control.js?v=082aec67bf",
+          "./demo/stage.js": "./demo/stage.js?v=082aec67bf"
         }
       }
     </script>
@@ -41,7 +43,7 @@
         <div class="hero">
           <div>
             <h1>SoftTwinBench</h1>
-            <p class="hero__line">Soft fingers steered by a model learned from camera images. Draw a path and they follow it.</p>
+            <p class="hero__line">Soft fingers steered by a model learned from camera images. Race any two of eight controllers.</p>
           </div>
           <dl class="story">
             <div>
@@ -59,75 +61,76 @@
           </dl>
         </div>
 
-        <div class="stage" id="stage" data-label="Two soft grippers side by side; click a finger to flick it, drag to look around">
+        <div class="stage" id="stage" data-label="Two soft grippers side by side, each steered by a controller of your choice; drag to look around">
           <p class="stage__wait">Building the grippers</p>
-          <p class="hint" id="hint">Click a finger to flick it, or draw a path in the box below</p>
+          <p class="hint" id="hint">Pick any two of the eight controllers below, or draw a path in the box to run them live</p>
+          <div class="acts acts--top">
+            <div class="seg" id="gripper" role="group" aria-label="Which gripper"><button type="button" class="is-on" data-gripper="homo">Three alike</button><button type="button" data-gripper="hetero">Three designs</button></div>
+          </div>
           <div class="acts acts--left">
             <div class="seg" id="tasks" role="group" aria-label="What the fingertips should follow">
-              <button type="button" class="is-on" data-task="ellipse_fast">Ellipse</button><button type="button" data-task="lissajous">Figure eight</button><button type="button" data-task="step">Step</button><button type="button" data-task="drawn" disabled>Your path</button>
+              <button type="button" class="is-on" data-task="step">Step</button><button type="button" data-task="ellipse_slow">Slow ellipse</button><button type="button" data-task="ellipse_fast">Fast ellipse</button><button type="button" data-task="lissajous">Figure eight</button><button type="button" data-task="drawn" disabled>Your path</button>
             </div>
           </div>
-          <div class="acts">
+          <div class="acts acts--live">
             <button type="button" class="btn" id="flick">Flick a finger</button>
           </div>
         </div>
         <div class="race">
           <div class="score other">
-            <p class="score__who" id="who-a">MPC</p>
+            <div class="who">
+              <button type="button" class="who__btn" id="who-a" aria-haspopup="listbox" aria-expanded="false"><span id="name-a">MPC</span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg></button>
+              <div class="who__menu" id="menu-a" role="listbox" aria-label="Controller on the left" hidden></div>
+            </div>
+            <div class="seg seg--small" id="vary-a" role="group" aria-label="Twin or seed"></div>
             <p class="score__now"><b id="now-a">0.0</b><small>mm</small></p>
             <p class="score__rmse" id="rmse-a">&nbsp;</p>
           </div>
           <figure class="top">
-            <canvas id="top" aria-label="Top view of the fingertips; draw a path here for both grippers to follow"></canvas>
-            <figcaption>The fingertips from above, to scale: 12 mm on the soft axis, 4 mm on the stiff one. <b>Draw a path in the box.</b></figcaption>
+            <canvas id="top" aria-label="Top view of the fingertips, to scale; draw a path here for both grippers to follow"></canvas>
+            <figcaption id="note">&nbsp;</figcaption>
           </figure>
           <div class="score ours">
-            <p class="score__who" id="who-b">Offset-free MPC</p>
+            <div class="who">
+              <button type="button" class="who__btn" id="who-b" aria-haspopup="listbox" aria-expanded="false"><span id="name-b">Offset-free MPC</span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg></button>
+              <div class="who__menu" id="menu-b" role="listbox" aria-label="Controller on the right" hidden></div>
+            </div>
+            <div class="seg seg--small" id="vary-b" role="group" aria-label="Twin or seed"></div>
             <p class="score__now"><b id="now-b">0.0</b><small>mm</small></p>
             <p class="score__rmse" id="rmse-b">&nbsp;</p>
           </div>
         </div>
-        <details class="knobs">
-          <summary>Compare other controllers</summary>
-          <div class="pick">
-            <div class="other"><span>Left</span><div class="seg" data-side="a" data-what="ctrl"></div><div class="seg" data-side="a" data-what="twin"></div></div>
-            <div class="ours"><span>Right</span><div class="seg" data-side="b" data-what="ctrl"></div><div class="seg" data-side="b" data-what="twin"></div></div>
-            <div><span>Fingers</span><div class="seg" id="gripper"><button type="button" class="is-on" data-gripper="homo">Three alike</button><button type="button" data-gripper="hetero">Three designs</button></div></div>
-          </div>
-        </details>
         <p class="fine">
-          Live, not a video: both grippers run in your browser, each controller seeing only the fingertips. Here the plant is the twin fitted to the
-          true motion rather than the full simulator, so the live numbers differ from the benchmark; the bending is drawn 25 times larger.
+          The fingertips on the four tasks are the benchmark&rsquo;s recordings on the SoMo / PyBullet simulator; the rest of each finger is drawn along its
+          static bending shape, 25 times larger than it is. A drawn path runs live on the twin fitted to the true motion, so its numbers differ from
+          the benchmark&rsquo;s.
         </p>
 
         <section class="part">
-          <h2>On the simulator</h2>
+          <h2>How the two decide</h2>
+          <div class="how">
+            <article class="other" id="how-a"></article>
+            <article class="ours" id="how-b"></article>
+          </div>
+        </section>
+
+        <section class="part">
+          <h2>All eight, on the simulator</h2>
+          <p class="part__line">Mean tip error over the four tasks, <span id="board-title">three alike</span>. The two on the stage are in colour.</p>
+          <div class="board" id="board"></div>
+          <p class="fine">
+            Tip RMSE on the SoMo / PyBullet simulator, in its scaled units, where a finger is 2,000 mm long and the targets reach 12 mm on the soft axis and
+            4 mm on the stiff one. Model-based controllers run once per twin; PPO and SAC are the mean of three seeds.
+            <a href="https://github.com/JerryPlain/SoftTwinBench#control-on-the-simulator">The full table</a>
+          </p>
+        </section>
+
+        <section class="part">
+          <h2>In the simulator</h2>
           <p class="part__line">Offset-free MPC, whose only model is a twin identified from camera images, steering the simulated gripper through a pebble strike and two balls it knows nothing about.</p>
           <figure class="clip">
             <video data-loop muted playsinline loop preload="metadata" poster="https://jerryplain.github.io/assets/img/projects/softtwinbench.jpg" src="https://jerryplain.github.io/assets/video/projects/softtwinbench-hd.mp4"></video>
           </figure>
-          <div class="duels">
-            <div class="duel">
-              <h3>The twin from images, with and without offset correction <span>(tip error, lower is better)</span></h3>
-              <p class="ours"><b>0.84<small>mm</small></b><em>offset-free MPC</em><i style="--v: 6"></i></p>
-              <p class="other"><b>11.54<small>mm</small></b><em>MPC</em><i style="--v: 80"></i></p>
-            </div>
-            <div class="duel">
-              <h3>Offset-free MPC: a twin from images against one fitted to the true motion <span>(lower is better)</span></h3>
-              <p class="ours"><b>0.84<small>mm</small></b><em>from images</em><i style="--v: 6"></i></p>
-              <p class="other"><b>3.14<small>mm</small></b><em>true motion</em><i style="--v: 22"></i></p>
-            </div>
-            <div class="duel">
-              <h3>Against the best-tuned controller without a model <span>(lower is better)</span></h3>
-              <p class="ours"><b>0.84<small>mm</small></b><em>offset-free MPC</em><i style="--v: 6"></i></p>
-              <p class="other"><b>2.38<small>mm</small></b><em>PID, scheduled</em><i style="--v: 16.5"></i></p>
-            </div>
-          </div>
-          <p class="fine">
-            Tip RMSE over four tasks on the SoMo / PyBullet simulator, three identical fingers; with three different finger designs offset-free MPC
-            reaches 0.96 mm. Lengths are in the simulator&rsquo;s scaled units, where a finger is 2,000 mm long.
-            <a href="https://github.com/JerryPlain/SoftTwinBench#control-on-the-simulator">All eight controllers</a>
-          </p>
         </section>
 
         <section class="part blog" id="blog">
@@ -168,6 +171,6 @@
         <a href="https://jerryplain.github.io/projects/">All projects</a>
       </footer>
     </div>
-    <script type="module" src="demo/app.js?v=0f2efe5f6e"></script>
+    <script type="module" src="demo/app.js?v=082aec67bf"></script>
   </body>
 </html>
