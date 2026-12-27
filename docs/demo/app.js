@@ -85,7 +85,7 @@ try {
 function start(data, index, policies) {
   const state = { a: { ctrl: "MPC", twin: "vision_fm", seed: 0 }, b: { ctrl: "MPC-OF", twin: "vision_fm", seed: 0 }, task: "step", gripper: "homo" };
   const box = $("stage");
-  const stage = createStage(box, { position: [0.0, -7.9, 3.7], target: [0, 0, 1.2], fov: 29, shadow: 3.6, distance: [3.5, 14], light: [-2.6, -4.2, 7], aspect: 1.7 });
+  const stage = createStage(box, { position: [0.0, -8.3, 4.0], target: [0, 0, 1.3], fov: 29, shadow: 3.6, distance: [3.5, 14], light: [-2.6, -4.2, 7], aspect: 1.7 });
   const { scene, camera, controls } = stage;
   stage.floor({ square: 0.5, radius: 9 });
 
@@ -97,106 +97,64 @@ function start(data, index, policies) {
     return load(`policy/${g}/${algo}/${seed}`, e.file, (b) => new PolicySet(b, e));
   };
 
-  // ---------------------------------------------------------------- a soft finger: a ribbed tube
-  // along the backbone, rebuilt in place every frame
-  const RINGS = 72;
-  const AROUND = 28;
-  function fingerMesh(material) {
-    const g = new THREE.BufferGeometry();
-    const n = (RINGS + 1) * AROUND + 1;
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    const idx = [];
-    for (let r = 0; r < RINGS; r++)
-      for (let k = 0; k < AROUND; k++) {
-        const a = r * AROUND + k;
-        const b = r * AROUND + ((k + 1) % AROUND);
-        idx.push(a, b, a + AROUND, b, b + AROUND, a + AROUND);
-      }
-    const cap = n - 1; // the rounded tip closes on one vertex
-    for (let k = 0; k < AROUND; k++) idx.push(RINGS * AROUND + k, RINGS * AROUND + ((k + 1) % AROUND), cap);
-    g.setIndex(idx);
-    const m = new THREE.Mesh(g, material);
-    m.castShadow = m.receiveShadow = true;
-    m.frustumCulled = false;
-    return m;
-  }
-  const curve = new THREE.CatmullRomCurve3([], false, "centripetal");
-  const P = new THREE.Vector3();
-  const T = new THREE.Vector3();
-  const N = new THREE.Vector3();
-  const B = new THREE.Vector3();
-  const Z = new THREE.Vector3(0, 0, 1);
-  function shape(mesh, nodes, ribs, radius) {
-    curve.points = nodes;
-    const pos = mesh.geometry.attributes.position.array;
-    const nor = mesh.geometry.attributes.normal.array;
-    for (let r = 0; r <= RINGS; r++) {
-      const u = r / RINGS;
-      curve.getPointAt(u, P);
-      curve.getTangentAt(u, T);
-      N.crossVectors(T, Z).normalize(); // the backbone stays near vertical: a stable frame
-      if (N.lengthSq() < 1e-6) N.set(1, 0, 0);
-      B.crossVectors(T, N);
-      // bellows: ribs along the finger, narrowing to the tip, a rounded end
-      const end = u > 0.93 ? Math.sqrt(Math.max(0, 1 - ((u - 0.93) / 0.07) ** 2)) : 1;
-      const rad = radius * (1 - 0.18 * u) * (1 + 0.075 * Math.cos(2 * Math.PI * ribs * u)) * Math.max(0.05, end);
-      for (let k = 0; k < AROUND; k++) {
-        const a = (2 * Math.PI * k) / AROUND;
-        const c = Math.cos(a);
-        const s = Math.sin(a);
-        const o = 3 * (r * AROUND + k);
-        nor[o] = c * N.x + s * B.x;
-        nor[o + 1] = c * N.y + s * B.y;
-        nor[o + 2] = c * N.z + s * B.z;
-        pos[o] = P.x + rad * nor[o];
-        pos[o + 1] = P.y + rad * nor[o + 1];
-        pos[o + 2] = P.z + rad * nor[o + 2];
-      }
-    }
-    const o = 3 * (RINGS + 1) * AROUND;
-    curve.getPointAt(1, P);
-    pos.set([P.x, P.y, P.z], o);
-    nor.set([T.x, T.y, T.z], o);
-    mesh.geometry.attributes.position.needsUpdate = true;
-    mesh.geometry.attributes.normal.needsUpdate = true;
-  }
-
-  // ---------------------------------------------------------------- the two rigs
-  const silicone = new THREE.MeshPhysicalMaterial({ color: 0xece6dc, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.45, sheen: 0.4, sheenColor: 0xffffff });
+  // ---------------------------------------------------------------- the SoMo gripper, as the simulator builds it
+  // (configs/grippers, configs/fingers): a 1.6 x 1.6 palm and, per finger, a column of 0.46 x 0.34 boxes
+  // with a half segment at each end and the joints at the twin's nodes, topped by a 0.3 sphere that sits
+  // 0.1 up and 0.1 inward of the last segment. Coloured as in the trailer (scripts/render_trailer.py).
+  const FINGER_RGB = [[238, 102, 119], [102, 204, 238], [247, 196, 92]];
+  const SEG = [0.46, 0.34];
+  const TIP_R = 0.3;
+  const TIP_OFFSET = new THREE.Vector3(0, 0.1, 0.1); // in the last segment's frame
+  const UP = new THREE.Vector3(0, 0, 1);
+  const srgb = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
   const rigs = {};
   function build(side) {
     if (rigs[side]) scene.remove(rigs[side].group);
     const G = data.grippers[state.gripper];
     const group = new THREE.Group();
-    group.position.x = SIDES[side].x;
-    const palm = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.22, 0.3, 96).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a313c, roughness: 0.6 }));
-    palm.position.z = 0.15;
+    group.position.set(SIDES[side].x, 0, -0.1); // the palm (z 0.1 to 0.3 in the simulator) rests on the floor
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.2), new THREE.MeshStandardMaterial({ color: srgb(0.12, 0.13, 0.15), roughness: 0.62 }));
+    palm.position.z = 0.2;
     palm.castShadow = palm.receiveShadow = true;
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.17, 0.014, 10, 128), new THREE.MeshBasicMaterial({ color: SIDES[side].hex }));
-    rim.position.z = 0.305;
+    // which controller this gripper is: a thin frame round the palm, in its colour
+    const frame = new THREE.Shape([new THREE.Vector2(-0.8, -0.8), new THREE.Vector2(0.8, -0.8), new THREE.Vector2(0.8, 0.8), new THREE.Vector2(-0.8, 0.8)]);
+    frame.holes.push(new THREE.Path([new THREE.Vector2(-0.765, -0.765), new THREE.Vector2(-0.765, 0.765), new THREE.Vector2(0.765, 0.765), new THREE.Vector2(0.765, -0.765)]));
+    const rim = new THREE.Mesh(new THREE.ShapeGeometry(frame), new THREE.MeshBasicMaterial({ color: SIDES[side].hex }));
+    rim.position.z = 0.302;
     group.add(palm, rim);
     const fingers = G.fingers.map((f, fi) => {
-      const mesh = fingerMesh(silicone);
-      mesh.userData.finger = fi;
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 32, 20), new THREE.MeshStandardMaterial({ color: SIDES[side].hex, roughness: 0.35 }));
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.014, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
-      group.add(mesh, tip, ring);
-      return { f, mesh, tip, ring, ribs: Math.max(6, f.n || 8) };
+      const n = f.z.length;
+      const L = f.z[1] - f.z[0];
+      const col = FINGER_RGB[fi].map((v) => v / 255);
+      const segs = [L / 2, ...Array(n - 1).fill(L), L / 2].map((len, i) => {
+        const w = 0.25 + (0.2 * i) / n;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(SEG[0], SEG[1], len), new THREE.MeshStandardMaterial({ color: srgb(...col.map((c) => 0.9 * (1 - w) + c * w)), roughness: 0.55 }));
+        m.castShadow = m.receiveShadow = true;
+        m.userData.finger = fi;
+        group.add(m);
+        return m;
+      });
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(TIP_R, 48, 32), new THREE.MeshStandardMaterial({ color: srgb(...col), roughness: 0.35 }));
+      tip.castShadow = true;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(TIP_R + 0.08, 0.016, 10, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }));
+      group.add(tip, ring);
+      const yaw = new THREE.Quaternion().setFromAxisAngle(UP, (f.yaw_deg * Math.PI) / 180);
+      return { f, L, segs, tip, ring, yaw, rest: TIP_OFFSET.clone().applyQuaternion(yaw), top: f.z.at(-1) + L / 2 + TIP_OFFSET.z };
     });
     const paths = fingers.map(() => {
-      const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.045, gapSize: 0.035, transparent: true, opacity: 0.5 }));
+      const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.05, gapSize: 0.04, transparent: true, opacity: 0.5 }));
       group.add(line);
       return line;
     });
     scene.add(group);
     rigs[side] = { group, fingers, paths };
   }
-  function local(f, major, minor, z) {
-    const a = (f.yaw_deg * Math.PI) / 180;
+  // where a tip deflection (major, minor) puts the tip sphere's centre, bending drawn EX times larger
+  function local(F, major, minor) {
+    const a = (F.f.yaw_deg * Math.PI) / 180;
     const lx = EX * minor;
     const ly = EX * major;
-    return new THREE.Vector3(f.position[0] + Math.cos(a) * lx - Math.sin(a) * ly, f.position[1] + Math.sin(a) * lx + Math.cos(a) * ly, z);
+    return new THREE.Vector3(F.f.position[0] + Math.cos(a) * lx - Math.sin(a) * ly + F.rest.x, F.f.position[1] + Math.sin(a) * lx + Math.cos(a) * ly + F.rest.y, F.top);
   }
   // the target's path at the height of each tip, dashed
   let refPath = [];
@@ -207,8 +165,7 @@ function start(data, index, policies) {
     for (const side of ["a", "b"]) {
       const rig = rigs[side];
       rig.fingers.forEach((F, i) => {
-        const tz = F.f.z.at(-1) + 0.02;
-        const pts = refPath.map(([maj, min]) => local(F.f, maj, min, tz));
+        const pts = refPath.map(([maj, min]) => local(F, maj, min));
         rig.paths[i].geometry.dispose();
         rig.paths[i].geometry = new THREE.BufferGeometry().setFromPoints(pts.length ? pts : [new THREE.Vector3(), new THREE.Vector3()]);
         rig.paths[i].computeLineDistances();
@@ -216,17 +173,22 @@ function start(data, index, policies) {
       });
     }
   }
+  const dir = new THREE.Vector3();
   function pose(side, run) {
     const rig = rigs[side];
     const [rmaj, rmin] = run.refAt(run.k);
     rig.fingers.forEach((F, fi) => {
-      const nodes = run.backbone(fi, EX).map((p) => new THREE.Vector3(...p));
-      nodes.unshift(new THREE.Vector3(F.f.position[0], F.f.position[1], 0.3));
-      const last = nodes.at(-1);
-      nodes.push(last.clone().add(last.clone().sub(nodes.at(-2)).setLength(0.12)));
-      shape(F.mesh, nodes, F.ribs, 0.165);
-      F.tip.position.copy(nodes.at(-1));
-      F.ring.position.copy(local(F.f, rmaj, rmin, F.f.z.at(-1) + 0.12));
+      // the joints, from the base of the first half segment to the end of the last
+      const joints = run.backbone(fi, EX).map((p) => new THREE.Vector3(...p));
+      const last = joints.at(-1);
+      const end = last.clone().addScaledVector(dir.subVectors(last, joints.at(-2)).normalize(), F.L / 2);
+      const pts = [new THREE.Vector3(F.f.position[0], F.f.position[1], F.f.z[0] - F.L / 2), ...joints, end];
+      F.segs.forEach((m, i) => {
+        m.position.addVectors(pts[i], pts[i + 1]).multiplyScalar(0.5);
+        m.quaternion.setFromUnitVectors(UP, dir.subVectors(pts[i + 1], pts[i]).normalize()).multiply(F.yaw);
+      });
+      F.tip.position.copy(TIP_OFFSET).applyQuaternion(F.segs.at(-1).quaternion).add(end);
+      F.ring.position.copy(local(F, rmaj, rmin));
     });
   }
 
@@ -359,7 +321,7 @@ function start(data, index, policies) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
     ray.setFromCamera(ndc, camera);
-    return ray.intersectObjects([...rigs.a.fingers, ...rigs.b.fingers].map((F) => F.mesh), false)[0];
+    return ray.intersectObjects([...rigs.a.fingers, ...rigs.b.fingers].flatMap((F) => F.segs), false)[0];
   };
   let down = null;
   canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
