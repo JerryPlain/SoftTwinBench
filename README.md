@@ -20,6 +20,8 @@ by friction alone. Every frame is a simulated SoMo / PyBullet state; the objects
 **[Interactive demo](https://jerryplain.github.io/SoftTwinBench/)**: pick any two of the eight controllers, replay their
 benchmark runs on the simulator, or draw a path and run them live in your browser.
 
+**[Explained video](https://jerryplain.github.io/SoftTwinBench/#video)**: the whole project in two and a half minutes, with a voice.
+
 </div>
 
 ---

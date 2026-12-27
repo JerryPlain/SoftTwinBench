@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-    <link rel="stylesheet" href="demo/showcase.css?v=9d061c4665" />
+    <link rel="stylesheet" href="demo/showcase.css?v=d87dbe57ab" />
     <link rel="stylesheet" href="demo/demo.css?v=9d061c4665" />
     <script type="importmap">
       {
@@ -34,7 +34,7 @@
         <a class="bar__me" href="https://jerryplain.github.io/"><img src="https://jerryplain.github.io/assets/img/sz-mark.svg" alt="" />Shijie Zhou</a>
         <nav class="bar__links">
           <a href="https://github.com/JerryPlain/SoftTwinBench">Code</a>
-          <a href="assets/trailer.mp4">Video</a>
+          <a href="#video">Video</a>
           <a href="#blog">Blog</a>
         </nav>
       </header>
@@ -44,6 +44,7 @@
           <div>
             <h1>SoftTwinBench</h1>
             <p class="hero__line">Soft fingers steered by a model learned from camera images. Race any two of eight controllers.</p>
+            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>2:22</span></a>
           </div>
           <dl class="story">
             <div>
@@ -105,6 +106,15 @@
           static bending shape, 25 times larger than it is. A drawn path runs live on the twin fitted to the true motion, so its numbers differ from
           the benchmark&rsquo;s.
         </p>
+
+        <section class="part" id="video">
+          <h2>The project, explained</h2>
+          <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
+          <div class="told">
+            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=9b9141a5" src="assets/explained.mp4?v=9b9141a5"></video>
+            <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
+          </div>
+        </section>
 
         <section class="part">
           <h2>How the twin is made, all in SoMo</h2>
@@ -220,5 +230,6 @@
       </footer>
     </div>
     <script type="module" src="demo/app.js?v=9d061c4665"></script>
+    <script type="module" src="demo/told.js?v=1"></script>
   </body>
 </html>
