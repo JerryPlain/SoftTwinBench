@@ -82,6 +82,63 @@ try {
   fail($("stage"), err);
 }
 
+// ---------------------------------------------------------------- the pipeline's wires: who feeds whom
+function wires() {
+  const WIRES = [["grip", "kp"], ["cams", "mk"], ["cams", "ct"], ["kp", "tor"], ["mk", "tmk"], ["ct", "tct"], ["tor", "ctw"], ["tmk", "ctw"], ["tct", "ctw"], ["tmk", "crl"]];
+  const pipe = $("pipe");
+  const svg = $("wires");
+  if (!pipe || !svg) return;
+  const nodes = Object.fromEntries([...pipe.querySelectorAll(".node")].map((n) => [n.dataset.id, n]));
+  const count = (k, i) => WIRES.filter((w) => w[i] === k).length;
+  const rank = (w, i) => WIRES.filter((v) => v[i] === w[i]).indexOf(w);
+  const NS = "http://www.w3.org/2000/svg";
+  const paths = WIRES.map((w) => {
+    const line = document.createElementNS(NS, "path");
+    const tip = document.createElementNS(NS, "path");
+    tip.setAttribute("class", "tip");
+    svg.append(line, tip);
+    return { w, line, tip };
+  });
+  function draw() {
+    if (getComputedStyle(svg).display === "none") return;
+    const o = pipe.getBoundingClientRect();
+    for (const { w, line, tip } of paths) {
+      const a = nodes[w[0]].getBoundingClientRect();
+      const b = nodes[w[1]].getBoundingClientRect();
+      const spread = (k, i) => (rank(w, i) - (count(k, i) - 1) / 2) * 12;
+      const x1 = a.right - o.left;
+      const y1 = a.top + a.height / 2 - o.top + spread(w[0], 0);
+      const x2 = b.left - o.left - 7;
+      const y2 = b.top + b.height / 2 - o.top + spread(w[1], 1);
+      const dx = (x2 - x1) * 0.5;
+      line.setAttribute("d", `M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`);
+      tip.setAttribute("d", `M${x2} ${y2 - 4}L${x2 + 7} ${y2}L${x2} ${y2 + 4}Z`);
+    }
+  }
+  // a node lights up everything upstream and downstream of it
+  const reach = (k, i, seen = new Set()) => {
+    for (const w of WIRES) if (w[1 - i] === k && !seen.has(w)) seen.add(w), reach(w[i], i, seen);
+    return seen;
+  };
+  for (const [k, el] of Object.entries(nodes)) {
+    el.addEventListener("pointerenter", () => {
+      const on = new Set([...reach(k, 0), ...reach(k, 1)]);
+      pipe.classList.add("is-focus");
+      for (const { w, line, tip } of paths) [line, tip].forEach((p) => p.classList.toggle("is-on", on.has(w)));
+      const lit = new Set([k, ...[...on].flat()]);
+      for (const [j, n] of Object.entries(nodes)) n.classList.toggle("is-on", lit.has(j));
+    });
+    el.addEventListener("pointerleave", () => {
+      pipe.classList.remove("is-focus");
+      for (const { line, tip } of paths) [line, tip].forEach((p) => p.classList.remove("is-on"));
+      for (const n of Object.values(nodes)) n.classList.remove("is-on");
+    });
+  }
+  new ResizeObserver(draw).observe(pipe);
+  document.fonts?.ready.then(draw);
+  draw();
+}
+
 function start(data, index, policies) {
   const state = { a: { ctrl: "MPC", twin: "vision_fm", seed: 0 }, b: { ctrl: "MPC-OF", twin: "vision_fm", seed: 0 }, task: "step", gripper: "homo" };
   const box = $("stage");
@@ -485,6 +542,7 @@ function start(data, index, policies) {
   document.querySelectorAll(".tex[data-tex]").forEach((el) => {
     el.innerHTML = katex ? katex.renderToString(el.dataset.tex, { throwOnError: false }) : el.dataset.tex;
   });
+  wires();
 
   // ---------------------------------------------------------------- the loop
   let owed = 0;

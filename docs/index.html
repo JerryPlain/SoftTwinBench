@@ -14,16 +14,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-    <link rel="stylesheet" href="demo/showcase.css?v=1a33a44209" />
-    <link rel="stylesheet" href="demo/demo.css?v=1a33a44209" />
+    <link rel="stylesheet" href="demo/showcase.css?v=9d061c4665" />
+    <link rel="stylesheet" href="demo/demo.css?v=9d061c4665" />
     <script type="importmap">
       {
         "imports": {
           "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
           "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
           "katex": "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.mjs",
-          "./demo/control.js": "./demo/control.js?v=1a33a44209",
-          "./demo/stage.js": "./demo/stage.js?v=1a33a44209"
+          "./demo/control.js": "./demo/control.js?v=9d061c4665",
+          "./demo/stage.js": "./demo/stage.js?v=9d061c4665"
         }
       }
     </script>
@@ -107,41 +107,50 @@
         </p>
 
         <section class="part">
-          <h2>From the simulator to a twin, and back</h2>
-          <p class="part__line">All of it happens in SoMo: the gripper is filmed there, its twin is fitted to the footage, and every controller is scored back on the same simulator.</p>
-          <ol class="flow">
-            <li class="flow__step">
-              <span class="flow__icon"><svg viewBox="0 0 72 56" aria-hidden="true"><g class="ln"><rect x="14" y="44" width="12" height="7" rx="1"/><rect x="15" y="36" width="12" height="7" rx="1" transform="rotate(4 21 40)"/><rect x="17" y="28" width="12" height="7" rx="1" transform="rotate(9 23 32)"/><rect x="20" y="20" width="12" height="7" rx="1" transform="rotate(14 26 24)"/><rect x="24" y="12.5" width="12" height="7" rx="1" transform="rotate(19 30 16)"/></g><circle class="dot" cx="33" cy="9" r="4.5"/><path class="ac" d="M44 34c3-8 5-8 7 0s4 8 6 0 4-8 6 0"/></svg></span>
-              <span class="flow__n">1</span>
+          <h2>How the twin is made, all in SoMo</h2>
+          <p class="part__line">The gripper is simulated, filmed and tracked in SoMo, a twin is fitted to each kind of tracking, and every controller is scored back on the same simulator.</p>
+          <div class="pipe" id="pipe">
+            <svg class="pipe__wires" id="wires" aria-hidden="true"></svg>
+            <div class="pipe__col">
+              <p class="pipe__n">1</p>
               <h3>Simulate</h3>
-              <p>The soft gripper in SoMo, on PyBullet, driven by sweeping torques.</p>
-              <p class="flow__fact">2 grippers, 4 finger designs</p>
-            </li>
-            <li class="flow__step">
-              <span class="flow__icon"><svg viewBox="0 0 72 56" aria-hidden="true"><g class="ln"><rect x="6" y="18" width="22" height="16" rx="3"/><path d="M28 23l7-4v14l-7-4"/></g><path class="ray" d="M37 26L62 12M37 26L62 26M37 26L62 40"/><circle class="dot" cx="62" cy="12" r="3"/><circle class="dot" cx="62" cy="26" r="3"/><circle class="dot" cx="62" cy="40" r="3"/></svg></span>
-              <span class="flow__n">2</span>
+              <p class="pipe__sub">SoMo, on PyBullet</p>
+              <div class="node" data-id="grip"><b>Two soft grippers</b><span>three alike, 10 segments; three designs, 6, 12 and 8</span></div>
+              <div class="node" data-id="chirp"><b>Chirp torques</b><span>1 to 45 Hz, one bending axis at a time</span></div>
+              <div class="node" data-id="cams"><b>Four virtual cameras</b><span>render every frame of the recording</span></div>
+              
+            </div>
+            <div class="pipe__col">
+              <p class="pipe__n">2</p>
               <h3>Observe</h3>
-              <p>Four cameras film it. Colour markers, or CoTracker3 point tracks, are triangulated into 3-D.</p>
-              <p class="flow__fact">a third twin, fitted to the true motion, is the reference</p>
-            </li>
-            <li class="flow__step">
-              <span class="flow__icon"><svg viewBox="0 0 72 56" aria-hidden="true"><path class="ln" d="M20 52h32"/><path class="ac" d="M36 52v-4l-4-2 8-3-8-3 8-3-4-2v-3M36 30v-2l-4-2 8-3-8-3 8-3-4-2v-2"/><circle class="dot" cx="36" cy="33" r="3.5"/><circle class="dot" cx="36" cy="10" r="3.5"/></svg></span>
-              <span class="flow__n">3</span>
+              <p class="pipe__sub">three ways to track the fingers</p>
+              <div class="node" data-id="kp"><b>Simulator keypoints</b><span>the true motion, as a reference</span></div>
+              <div class="node" data-id="mk"><b>Colour markers</b><span>detected in each view, then triangulated</span></div>
+              <div class="node" data-id="ct"><b>CoTracker3</b><span>point tracks of the markers, triangulated</span></div>
+              
+            </div>
+            <div class="pipe__col">
+              <p class="pipe__n">3</p>
               <h3>Identify</h3>
-              <p>A chain of masses and springs per finger and bending axis is fitted to the tracked motion.</p>
-              <p class="flow__fact"><span class="tex" data-tex="M\ddot y+D\dot y+Ky=B\,u"></span></p>
-            </li>
-            <li class="flow__step">
-              <span class="flow__icon"><svg viewBox="0 0 72 56" aria-hidden="true"><g class="ln"><circle cx="36" cy="28" r="18"/><circle cx="36" cy="28" r="10"/></g><circle class="dot" cx="36" cy="28" r="3.5"/><path class="ac" d="M8 46c6-10 14-15 22-17"/><path class="ac" d="M26 26l5 3-4 4"/></svg></span>
-              <span class="flow__n">4</span>
+              <p class="pipe__sub">a twin for each way of tracking</p>
+              <div class="node" data-id="tor"><b>True-motion twin</b><span>fitted to the keypoints</span></div>
+              <div class="node" data-id="tmk"><b>Marker twin</b><span>fitted to the marker tracks</span></div>
+              <div class="node" data-id="tct"><b>Point-track twin</b><span>fitted to the point tracks</span></div>
+              <p class="pipe__note"><span class="tex" data-tex="M\ddot y+D\dot y+Ky=B\,u"></span>A chain of masses and springs per finger and bending axis, fitted by Levenberg&ndash;Marquardt; a twin passes if its stiffness ratio is within 15&thinsp;% of the design. All 18 do.</p>
+            </div>
+            <div class="pipe__col">
+              <p class="pipe__n">4</p>
               <h3>Control</h3>
-              <p>Eight controllers steer the gripper, the model-based ones with the twin as their only model.</p>
-              <p class="flow__fact">PID, MPC, MPPI, PPO, SAC</p>
-            </li>
-          </ol>
-          <div class="flow__back" aria-hidden="true">
-            <svg viewBox="0 0 1000 40" preserveAspectRatio="none"><path d="M875 2v18a12 12 0 0 1-12 12H137a12 12 0 0 1-12-12V8" /><path class="head" d="M118 14l7-10 7 10" /></svg>
-            <span>scored on the same SoMo gripper: the benchmark above</span>
+              <p class="pipe__sub">eight controllers, each sees only the tips</p>
+              <div class="node" data-id="cno"><b>No model</b><span>PID, gain-scheduled PID, fuzzy PID</span></div>
+              <div class="node" data-id="ctw"><b>The twin as predictor</b><span>MPC, offset-free MPC, MPPI</span></div>
+              <div class="node" data-id="crl"><b>Learned on the twin</b><span>PPO, SAC, trained on the marker twin</span></div>
+              <p class="pipe__note">Model-based controllers run once with each twin, so the benchmark measures what a twin is worth for control.</p>
+            </div>
+          </div>
+          <div class="pipe__back" aria-hidden="true">
+            <svg viewBox="0 0 1000 44" preserveAspectRatio="none"><path d="M875 2v22a14 14 0 0 1-14 14H139a14 14 0 0 1-14-14V10" /><path class="head" d="M118 16l7-11 7 11" /></svg>
+            <span>scored on the SoMo gripper, at a 0.2 ms physics step: the benchmark above</span>
           </div>
         </section>
 
@@ -210,6 +219,6 @@
         <a href="https://jerryplain.github.io/projects/">All projects</a>
       </footer>
     </div>
-    <script type="module" src="demo/app.js?v=1a33a44209"></script>
+    <script type="module" src="demo/app.js?v=9d061c4665"></script>
   </body>
 </html>

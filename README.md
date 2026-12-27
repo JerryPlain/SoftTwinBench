@@ -32,6 +32,13 @@ twins, on the simulator itself.
 
 <p align="center"><img src="docs/assets/overview.png" width="100%" alt="Simulate, observe, identify, control"></p>
 
+| | What | How |
+|---|---|---|
+| **1&nbsp;Simulate** | the SoMo gripper on PyBullet: three identical fingers (10 segments) or three designs (6, 12, 8) | a 1-45 Hz chirp torque on one bending axis at a time; four virtual cameras render every frame |
+| **2&nbsp;Observe** | three ways to track the fingers | simulator keypoints (the reference) &middot; colour markers detected in each view and triangulated &middot; CoTracker3 point tracks of the markers, triangulated |
+| **3&nbsp;Identify** | one twin per finger, bending axis and way of tracking | a mass-spring chain $M\ddot{y}+D\dot{y}+Ky=Bu$ fitted by Levenberg-Marquardt; it passes if its stiffness ratio is within 15 % of the design (18 of 18 do) |
+| **4&nbsp;Control** | eight controllers that see only the measured tips | no model: PID, gain-scheduled and fuzzy PID &middot; the twin as predictor: MPC, offset-free MPC, MPPI &middot; learned on the marker twin: PPO, SAC; all scored back on SoMo at a 0.2 ms physics step |
+
 ## Highlights
 
 - **Twins from pixels.** Colour markers or CoTracker3 point tracks, triangulated from four cameras,

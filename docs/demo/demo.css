@@ -233,126 +233,133 @@
   margin-top: 22px;
 }
 
-/* ---- the pipeline: simulate, observe, identify, control, and back */
-.flow {
+/* ---- the pipeline: simulate, observe, identify, control, and back; wires drawn by app.js */
+.pipe {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  margin: 40px 0 0;
-  padding: 0;
-  list-style: none;
+  gap: 0 72px;
+  margin-top: 40px;
 }
-.flow__step {
-  position: relative;
-  padding: 0 34px 0 0;
-}
-.flow__step:not(:last-child)::after {
-  /* the arrow to the next step */
-  content: "";
+.pipe__wires {
   position: absolute;
-  top: 33px;
-  left: 108px;
-  right: 24px;
-  height: 1.5px;
-  background: linear-gradient(90deg, rgb(162 204 244 / 0.15), rgb(162 204 244 / 0.7));
-}
-.flow__step:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: 29px;
-  right: 24px;
-  width: 9px;
-  height: 9px;
-  border-top: 1.5px solid rgb(162 204 244 / 0.7);
-  border-right: 1.5px solid rgb(162 204 244 / 0.7);
-  transform: rotate(45deg);
-}
-.flow__icon {
-  display: block;
-  width: 86px;
-  height: 67px;
-}
-.flow__icon svg {
-  display: block;
+  inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
+  pointer-events: none;
 }
-.flow__icon .ln,
-.flow__icon .ac,
-.flow__icon .ray {
+.pipe__wires path {
   fill: none;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke: rgb(162 204 244 / 0.42);
+  stroke-width: 1.5;
+  transition:
+    stroke 0.25s,
+    opacity 0.25s;
 }
-.flow__icon .ln {
-  stroke: rgb(255 255 255 / 0.72);
+.pipe__wires .tip {
+  fill: rgb(162 204 244 / 0.42);
+  stroke: none;
 }
-.flow__icon .ac {
+.pipe.is-focus .pipe__wires path:not(.is-on) {
+  opacity: 0.18;
+}
+.pipe__wires path.is-on {
   stroke: var(--sky);
 }
-.flow__icon .ray {
-  stroke: rgb(162 204 244 / 0.5);
-  stroke-dasharray: 3 4;
+.pipe__wires .tip.is-on {
+  fill: var(--sky);
 }
-.flow__icon .dot {
-  fill: var(--gold);
+.pipe__col {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 12px;
 }
-.flow__n {
-  display: block;
-  margin-top: 20px;
+.pipe__n {
+  margin: 0;
   font-size: 14px;
-  font-variant-numeric: lining-nums;
   color: var(--faint);
 }
-.flow h3 {
-  margin: 2px 0 0;
-  font-size: 22px;
+.pipe__col h3 {
+  margin: -8px 0 0;
+  font-size: 23px;
   font-weight: 600;
   color: var(--ink);
 }
-.flow p {
-  margin: 8px 0 0;
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--text);
-  text-wrap: pretty;
-}
-.flow p.flow__fact {
-  margin-top: 12px;
-  font-size: 14.5px;
+.pipe__sub {
+  margin: -8px 0 6px;
+  min-height: 2.6em;
+  font-size: 15px;
+  line-height: 1.3;
   color: var(--muted);
 }
-.flow__fact .katex {
-  font-size: 1.12em;
+.node {
+  display: grid;
+  align-content: center;
+  min-height: 94px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.03);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  transition:
+    box-shadow 0.25s,
+    background 0.25s;
+}
+.node b {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--ink);
 }
-.flow__back {
-  position: relative;
-  margin: 22px 0 0;
-  height: 40px;
+.node span {
+  margin-top: 3px;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--muted);
 }
-.flow__back svg {
+.node.is-on {
+  background: rgb(162 204 244 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(162 204 244 / 0.5);
+}
+.pipe__note {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.pipe__note .tex {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.pipe__back {
+  position: relative;
+  height: 44px;
+  margin-top: 26px;
+}
+.pipe__back svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
-.flow__back path {
+.pipe__back path {
   fill: none;
-  stroke: rgb(162 204 244 / 0.45);
+  stroke: rgb(162 204 244 / 0.42);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
-.flow__back path.head {
+.pipe__back path.head {
   stroke: rgb(162 204 244 / 0.7);
 }
-.flow__back span {
+.pipe__back span {
   position: absolute;
   left: 50%;
-  bottom: -2px;
+  bottom: -3px;
   transform: translateX(-50%);
   padding: 0 14px;
   background: var(--bg);
@@ -506,15 +513,12 @@
 }
 
 @media (max-width: 1000px) {
-  .flow {
+  .pipe {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 36px 0;
+    gap: 44px 56px;
   }
-  .flow__step:nth-child(2)::after,
-  .flow__step:nth-child(2)::before {
-    display: none;
-  }
-  .flow__back {
+  .pipe__wires,
+  .pipe__back {
     display: none;
   }
   .race {
@@ -531,32 +535,15 @@
   }
 }
 @media (max-width: 760px) {
-  .flow {
+  .pipe {
     grid-template-columns: 1fr;
-    gap: 30px;
+    gap: 36px;
   }
-  .flow__step {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    column-gap: 18px;
-    padding: 0;
+  .node {
+    min-height: 0;
   }
-  .flow__step > :not(.flow__icon) {
-    grid-column: 2;
-  }
-  .flow__icon {
-    grid-row: 1 / span 4;
-    width: 64px;
-    height: 50px;
-  }
-  .flow__n {
-    margin-top: 0;
-  }
-  .flow__step::after,
-  .flow__step::before,
-  .flow__step:nth-child(2)::after,
-  .flow__step:nth-child(2)::before {
-    display: none;
+  .pipe__sub {
+    min-height: 0;
   }
   #stage {
     height: 52vh;
