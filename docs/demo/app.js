@@ -482,6 +482,9 @@ function start(data, index, policies) {
       .join("");
   }
   explain();
+  document.querySelectorAll(".tex[data-tex]").forEach((el) => {
+    el.innerHTML = katex ? katex.renderToString(el.dataset.tex, { throwOnError: false }) : el.dataset.tex;
+  });
 
   // ---------------------------------------------------------------- the loop
   let owed = 0;

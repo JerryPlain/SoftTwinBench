@@ -233,6 +233,135 @@
   margin-top: 22px;
 }
 
+/* ---- the pipeline: simulate, observe, identify, control, and back */
+.flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.flow__step {
+  position: relative;
+  padding: 0 34px 0 0;
+}
+.flow__step:not(:last-child)::after {
+  /* the arrow to the next step */
+  content: "";
+  position: absolute;
+  top: 33px;
+  left: 108px;
+  right: 24px;
+  height: 1.5px;
+  background: linear-gradient(90deg, rgb(162 204 244 / 0.15), rgb(162 204 244 / 0.7));
+}
+.flow__step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 29px;
+  right: 24px;
+  width: 9px;
+  height: 9px;
+  border-top: 1.5px solid rgb(162 204 244 / 0.7);
+  border-right: 1.5px solid rgb(162 204 244 / 0.7);
+  transform: rotate(45deg);
+}
+.flow__icon {
+  display: block;
+  width: 86px;
+  height: 67px;
+}
+.flow__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.flow__icon .ln,
+.flow__icon .ac,
+.flow__icon .ray {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.flow__icon .ln {
+  stroke: rgb(255 255 255 / 0.72);
+}
+.flow__icon .ac {
+  stroke: var(--sky);
+}
+.flow__icon .ray {
+  stroke: rgb(162 204 244 / 0.5);
+  stroke-dasharray: 3 4;
+}
+.flow__icon .dot {
+  fill: var(--gold);
+}
+.flow__n {
+  display: block;
+  margin-top: 20px;
+  font-size: 14px;
+  font-variant-numeric: lining-nums;
+  color: var(--faint);
+}
+.flow h3 {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.flow p {
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  text-wrap: pretty;
+}
+.flow p.flow__fact {
+  margin-top: 12px;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+.flow__fact .katex {
+  font-size: 1.12em;
+  color: var(--ink);
+}
+.flow__back {
+  position: relative;
+  margin: 22px 0 0;
+  height: 40px;
+}
+.flow__back svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.flow__back path {
+  fill: none;
+  stroke: rgb(162 204 244 / 0.45);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.flow__back path.head {
+  stroke: rgb(162 204 244 / 0.7);
+}
+.flow__back span {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  transform: translateX(-50%);
+  padding: 0 14px;
+  background: var(--bg);
+  font-size: 14.5px;
+  font-style: italic;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
 /* ---- how the two decide */
 .how {
   display: grid;
@@ -377,6 +506,17 @@
 }
 
 @media (max-width: 1000px) {
+  .flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 0;
+  }
+  .flow__step:nth-child(2)::after,
+  .flow__step:nth-child(2)::before {
+    display: none;
+  }
+  .flow__back {
+    display: none;
+  }
   .race {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 22px 28px;
@@ -391,6 +531,33 @@
   }
 }
 @media (max-width: 760px) {
+  .flow {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .flow__step {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    column-gap: 18px;
+    padding: 0;
+  }
+  .flow__step > :not(.flow__icon) {
+    grid-column: 2;
+  }
+  .flow__icon {
+    grid-row: 1 / span 4;
+    width: 64px;
+    height: 50px;
+  }
+  .flow__n {
+    margin-top: 0;
+  }
+  .flow__step::after,
+  .flow__step::before,
+  .flow__step:nth-child(2)::after,
+  .flow__step:nth-child(2)::before {
+    display: none;
+  }
   #stage {
     height: 52vh;
     min-height: 360px;
