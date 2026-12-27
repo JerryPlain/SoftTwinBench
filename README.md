@@ -2,7 +2,7 @@
 
 # SoftTwinBench
 
-**Physics twins of a soft robotic gripper, identified from camera images, and a controller benchmark that runs them against the simulator**
+**Benchmarking Soft Robot Controllers with Vision-Identified Physics Twins**
 
 [![CI](https://github.com/JerryPlain/SoftTwinBench/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/SoftTwinBench/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](#installation)
@@ -262,7 +262,7 @@ If you use SoftTwinBench or build on its ideas, please cite it:
 ```bibtex
 @software{zhou2026softtwinbench,
   author = {Zhou, Shijie},
-  title = {{SoftTwinBench}: Benchmarking Vision-Identified Physics Twins for Soft Robot Control},
+  title = {{SoftTwinBench}: Benchmarking Soft Robot Controllers with Vision-Identified Physics Twins},
   url = {https://github.com/JerryPlain/SoftTwinBench},
   year = {2026},
 }

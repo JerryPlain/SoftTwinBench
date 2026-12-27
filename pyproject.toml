@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "softtwinbench"
 version = "0.1.0"
-description = "SoftTwinBench: vision-learned digital twins of a soft robotic gripper and a controller benchmark built on them."
+description = "A benchmark of soft robot controllers whose models are physics twins identified from camera images."
 readme = "README.md"
 license = "MIT"
 authors = [{name = "Shijie Zhou"}]
