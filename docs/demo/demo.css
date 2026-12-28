@@ -233,6 +233,75 @@
   margin-top: 22px;
 }
 
+/* ---- how it works: picture, short text, formula */
+.works {
+  display: grid;
+  gap: 72px;
+  margin-top: 44px;
+}
+.works article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 28px 72px;
+  align-items: center;
+}
+.works article > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.works h3 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.works h3 span {
+  display: inline-block;
+  text-wrap: balance;
+}
+.works p {
+  margin: 0 0 12px;
+  max-width: 35em;
+  text-wrap: pretty;
+}
+.works b {
+  font-weight: 600;
+  color: var(--c, var(--ink));
+}
+.works .eq {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-top: 20px;
+}
+.works .eq + .eq,
+.works .eq + .eqs {
+  margin-top: 10px;
+}
+.works .eqs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 26px;
+  max-width: none;
+}
+.works .eqs .eq {
+  margin-top: 0;
+}
+.works .key {
+  margin: 14px 0 0;
+  max-width: 43em;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.works + .fine {
+  margin-top: 40px;
+}
+
 /* ---- the pipeline: simulate, observe, identify, control, and back; wires drawn by app.js */
 .pipe {
   position: relative;
@@ -533,6 +602,15 @@
     grid-template-columns: 1fr;
     gap: 40px;
   }
+  .works {
+    gap: 56px;
+  }
+  .works article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .works article > img {
+    max-width: 520px;
+  }
 }
 @media (max-width: 760px) {
   .pipe {
@@ -616,5 +694,25 @@
   .board__bar {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+}
+@media (max-width: 420px) {
+  .bar {
+    gap: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .bar__links a[href="#how"] {
+    display: none;
+  }
+  .race {
+    column-gap: 8px;
+  }
+  .who__btn {
+    font-size: 16.5px;
+  }
+  .seg--small button {
+    padding: 0 5px;
+    font-size: 12px;
   }
 }

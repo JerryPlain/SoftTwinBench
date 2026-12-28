@@ -20,7 +20,7 @@ by friction alone. Every frame is a simulated SoMo / PyBullet state; the objects
 **[Interactive demo](https://jerryplain.github.io/SoftTwinBench/)**: pick any two of the eight controllers, replay their
 benchmark runs on the simulator, or draw a path and run them live in your browser.
 
-**[Explained video](https://jerryplain.github.io/SoftTwinBench/#video)**: the whole project in two and a half minutes, with a voice.
+**[Explained video](https://jerryplain.github.io/SoftTwinBench/#video)**: the project and its methods in three minutes, with a voice.
 
 </div>
 
@@ -43,7 +43,7 @@ twins, on the simulator itself.
 
 ## Highlights
 
-- **Twins from pixels.** Colour markers or CoTracker3 point tracks, triangulated from four cameras,
+- **Twins from pixels.** Colour markers or CoTracker3 point tracks, triangulated from the three side cameras,
   identify every finger's twin; all 18 twins recover the design stiffness ratio within 0.3-13 %.
 - **Vision twins control as well as the oracle.** With offset-free MPC, the twin identified by
   CoTracker3 tracks within 0.84 mm on average (homogeneous gripper) and 0.96 mm (heterogeneous), at
@@ -143,8 +143,8 @@ $\alpha$ depends on the discretisation, so a twin is judged on the **anchor-free
 $\alpha_\text{minor}/\alpha_\text{major}$, which equals the true joint-stiffness ratio times a
 structure factor $F(n)$ measured once per segment count. A twin passes when that ratio is within
 15 % of the design. Three channels supervise the fit: simulator keypoints (*oracle*), colour markers
-detected and triangulated in four cameras (*markers*), and CoTracker3 point tracks of the same markers
-(*CoTracker3*).
+detected and triangulated in the three side cameras (*markers*; the fourth looks down and does not see them), and
+CoTracker3 point tracks of the same markers (*CoTracker3*).
 
 ## Controllers
 

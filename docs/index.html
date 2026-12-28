@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
     <link rel="stylesheet" href="demo/showcase.css?v=d87dbe57ab" />
-    <link rel="stylesheet" href="demo/demo.css?v=9d061c4665" />
+    <link rel="stylesheet" href="demo/demo.css?v=a5f5614104" />
     <script type="importmap">
       {
         "imports": {
@@ -34,6 +34,7 @@
         <a class="bar__me" href="https://jerryplain.github.io/"><img src="https://jerryplain.github.io/assets/img/sz-mark.svg" alt="" />Shijie Zhou</a>
         <nav class="bar__links">
           <a href="https://github.com/JerryPlain/SoftTwinBench">Code</a>
+          <a href="#how">Method</a>
           <a href="#video">Video</a>
           <a href="#blog">Blog</a>
         </nav>
@@ -44,7 +45,7 @@
           <div>
             <h1>SoftTwinBench</h1>
             <p class="hero__line">Soft fingers steered by a model learned from camera images. Race any two of eight controllers.</p>
-            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>2:22</span></a>
+            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>3:00</span></a>
           </div>
           <dl class="story">
             <div>
@@ -111,13 +112,72 @@
           <h2>The project, explained</h2>
           <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
           <div class="told">
-            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=9b9141a5" src="assets/explained.mp4?v=9b9141a5"></video>
+            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=7921cc0c" src="assets/explained.mp4?v=7921cc0c"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
           </div>
         </section>
 
+        <section class="part" id="how">
+          <h2>How it works</h2>
+          <p class="part__line">Video gives a model, the model gives a plan, and a measurement corrects the plan.</p>
+          <div class="works">
+            <article>
+              <img src="assets/how-marks.webp" width="900" height="580" loading="lazy" alt="Three soft fingers with coloured marks, and four cameras around them. Coloured lines of sight run from the three cameras at the sides to the marks. Next to it are two of the camera pictures, with a circle around every mark that was found." />
+              <div>
+                <h3><span>Marks in space:</span> <span>tracking and triangulation</span></h3>
+                <p>A motor shakes the fingers with a <b>chirp</b>: faster and faster, from 1 to 45 swings a second. That shows how they answer at every speed.</p>
+                <p>Cameras film them. In every picture, the coloured marks are found by their colour, or by the point tracker <b>CoTracker3</b>. <b>Triangulation</b> then puts a mark where the lines of sight cross. The marks face sideways, so the camera above does not see them.</p>
+                <img class="eq" src="assets/eq-marks.svg" width="443" height="62" alt="Over all points p, minimize the sum over the cameras of the squared distance between p and the line of sight." />
+              </div>
+            </article>
+            <article>
+              <img src="assets/how-twin.webp" width="900" height="620" loading="lazy" alt="The twin of a finger: a chain of weights with springs between them, bent to one side. The chart next to it shows how far the finger bends over two seconds. The first guess of the twin is 86 millimetres off the video, the twin after the fit 12 millimetres." />
+              <div>
+                <h3><span>The twin:</span> <span>mass-spring model and system identification</span></h3>
+                <p>The twin is a chain of weights, ten in this finger, with springs that resist bending. Three numbers make it a finger: its <b style="--c: var(--gold)">stiffness <i>α</i></b>, its <b style="--c: var(--gold)">damping <i>γ</i></b> and the <b style="--c: var(--gold)">pull of the motor <i>b</i></b>.</p>
+                <p><b>System identification</b> finds them. The twin gets the same motor signal as the finger, and the <b>Levenberg&ndash;Marquardt</b> method turns the three numbers until both move alike. The stiffer direction then gets its own <i>α</i> and <i>b</i>.</p>
+                <img class="eq" src="assets/eq-twin.svg" width="415" height="38" alt="The twin: m times y two dots plus gamma K y dot plus K y equals b u, where K equals alpha times J transposed J." />
+                <img class="eq" src="assets/eq-fit.svg" width="311" height="71" alt="Over alpha, gamma and b, minimize the sum over all moments t and all weights i of the squared difference between y of the twin and y on the video." />
+                <p class="key"><i>y</i>: how far each weight is pushed aside. <i>J y</i>: the bend at every joint. <i>u</i>: the motor torque.</p>
+              </div>
+            </article>
+            <article>
+              <img src="assets/how-mpc.webp" width="900" height="600" loading="lazy" alt="A fingertip follows an ellipse, and the next stretch of its way is drawn as a dotted line. The chart next to it shows the fingertip and the motor torque up to now, and the plan for the next 0.4 seconds." />
+              <div>
+                <h3><span>Looking ahead:</span> <span>model predictive control</span></h3>
+                <p>50 times a second, <b>model predictive control (MPC)</b> lets the twin run ahead. Of all plans for the next 0.4 seconds, 20 torques for each motor, it takes the one that keeps the fingertip closest to its path with little extra torque. That is a <b>quadratic program (QP)</b>, solved in a few milliseconds.</p>
+                <p>Only the first torque is carried out. Then it measures, and plans again.</p>
+                <img class="eq" src="assets/eq-mpc.svg" width="366" height="86" alt="Over the torques u, minimize the sum over the next 20 steps of the weighted squared distances between the fingertip z and its path r, and between the torque u and u s." />
+                <p class="eqs">
+                  <img class="eq" src="assets/eq-ahead.svg" width="205" height="39" alt="The twin gives the next state: x j plus one equals A x j plus B u j." />
+                  <img class="eq" src="assets/eq-limit.svg" width="142" height="41" alt="No torque is larger than 6 newton metres." />
+                </p>
+                <p class="key"><i>z</i>: the fingertip. <i>r</i>: its path. <i>u<sub>s</sub></i>: the torque that holds it there. <i>Q</i>, <i>R</i>: how much each part counts. <i>x</i>: where the weights of the twin are, and how fast they move.</p>
+              </div>
+            </article>
+            <article>
+              <img src="assets/how-offset.webp" width="900" height="620" loading="lazy" alt="A finger with its tip on the target, and its twin, which expects it elsewhere. In the chart, the finger settles at the target of 12.0 millimetres, while the twin expects 4.9. The gap between the two curves is d." />
+              <div>
+                <h3><span>When the twin is wrong:</span> <span>offset-free MPC</span></h3>
+                <p>No twin is perfect. This one knows the rhythm of the finger, but it answers a third too weakly. So plain MPC pushes too hard, and the finger bends almost twice as far as it should.</p>
+                <p>An <b>observer</b>, here a Kalman filter, compares the <b class="other">measured fingertip <i>z</i></b> with <b style="--c: var(--gold)">what the twin expects, <i>ẑ</i></b>, and keeps the difference <i>d</i>. The next plan aims that much shorter. <i>d</i> rests only when the error is zero: the twin is still wrong, but the finger is right.</p>
+                <img class="eq" src="assets/eq-observer.svg" width="265" height="37" alt="At every step, d becomes d plus L times the measured z minus the expected z minus d." />
+                <img class="eq" src="assets/eq-rest.svg" width="320" height="37" alt="At rest, the measured z equals the expected z plus d, which is r minus d plus d, which is the target r." />
+                <p class="key"><i>r</i>: the target. <i>L</i>: how fast <i>d</i> follows. The second line holds once <i>d</i> is at rest.</p>
+              </div>
+            </article>
+          </div>
+          <p class="fine">
+            All pictures show the simulation; in the two lower ones, the bending is drawn 40 times larger. While a finger is steered, the simulator measures its tip: the cameras are only used to make the twin. The code:
+            <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/identify/cameras.py">triangulation</a>,
+            <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/twin/chain.py">twin</a>,
+            <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/identify/fit.py">system identification</a>,
+            <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/control/tracking.py">MPC and observer</a>.
+          </p>
+        </section>
+
         <section class="part">
-          <h2>How the twin is made, all in SoMo</h2>
+          <h2>The whole pipeline, all in SoMo</h2>
           <p class="part__line">The gripper is simulated, filmed and tracked in SoMo, a twin is fitted to each kind of tracking, and every controller is scored back on the same simulator.</p>
           <div class="pipe" id="pipe">
             <svg class="pipe__wires" id="wires" aria-hidden="true"></svg>
