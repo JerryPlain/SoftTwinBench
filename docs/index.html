@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>SoftTwinBench: Benchmarking Soft Robot Controllers with Vision-Identified Physics Twins</title>
-    <meta name="description" content="Two soft grippers, eight controllers, one model identified from camera images. Replay the benchmark on the simulator, or draw a path and run them live in your browser." />
+    <meta name="description" content="This project controls a soft robot gripper with a model that was identified from camera images. The demo compares eight controllers and runs them live on a path that you draw." />
     <meta property="og:title" content="SoftTwinBench: Benchmarking Soft Robot Controllers with Vision-Identified Physics Twins" />
-    <meta property="og:description" content="Two soft grippers, eight controllers, one model identified from camera images. Replay the benchmark on the simulator, or draw a path and run them live in your browser." />
+    <meta property="og:description" content="This project controls a soft robot gripper with a model that was identified from camera images. The demo compares eight controllers and runs them live on a path that you draw." />
     <meta property="og:image" content="https://jerryplain.github.io/assets/img/projects/softtwinbench.jpg" />
     <meta name="theme-color" content="#0e141c" />
     <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
@@ -45,33 +45,33 @@
         <div class="hero">
           <div>
             <h1>SoftTwinBench</h1>
-            <p class="hero__line">Soft fingers steered by a model learned from camera images. Race any two of eight controllers.</p>
-            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>2:57</span></a>
+            <p class="hero__line">A soft robot gripper is controlled with a model that was identified from camera images. The demo compares eight controllers.</p>
+            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch the video <span>2:57</span></a>
           </div>
           <dl class="story">
             <div>
-              <dt>Why</dt>
-              <dd>A soft finger has no joints to read and no rigid model to trust. Cameras can watch it bend, but <b>can a model learned from pixels alone steer it</b>?</dd>
+              <dt>Motivation</dt>
+              <dd>Soft robot fingers bend along their whole length and have no joints whose position could be measured. A controller that plans ahead still needs a model of them. Cameras can provide the data for it, because they see the whole finger.</dd>
             </div>
             <div>
               <dt>Goal</dt>
-              <dd>Identify a physics twin of every finger from camera images, then race eight controllers that steer the simulated gripper with it.</dd>
+              <dd>From camera images, we identify a <i>physics twin</i> of every finger, a simple model of masses and springs that moves like the finger. Eight controllers then move a simulated gripper along given paths, with or without this twin.</dd>
             </div>
             <div>
-              <dt>Outcome</dt>
-              <dd><b>Yes, if the controller corrects for offsets.</b> Then a twin from images steers as closely as one fitted to the true motion: 0.84 mm off on average, against 2.7 mm without any twin.</dd>
+              <dt>Result</dt>
+              <dd>If the controller corrects for the errors of the twin, a twin from images is <b>as good for control as one fitted to the true motion</b>. With three identical fingers, the average error is then 0.84 mm, compared with 2.7 mm for PID, which uses no model.</dd>
             </div>
           </dl>
         </div>
 
-        <div class="stage" id="stage" data-label="Two soft grippers side by side, each steered by a controller of your choice; drag to look around">
-          <p class="stage__wait">Building the grippers</p>
-          <p class="hint" id="hint">Pick any two of the eight controllers below, or draw a path in the box to run them live</p>
+        <div class="stage" id="stage" data-label="Two simulated soft grippers side by side, each with its own controller. Drag to change the view.">
+          <p class="stage__wait">Loading the grippers</p>
+          <p class="hint" id="hint">Choose two of the eight controllers below, or draw a path in the box to run them live</p>
           <div class="acts acts--top">
-            <div class="seg" id="gripper" role="group" aria-label="Which gripper"><button type="button" class="is-on" data-gripper="homo">Three alike</button><button type="button" data-gripper="hetero">Three designs</button></div>
+            <div class="seg" id="gripper" role="group" aria-label="Gripper"><button type="button" class="is-on" data-gripper="homo">Identical fingers</button><button type="button" data-gripper="hetero">Different fingers</button></div>
           </div>
           <div class="acts acts--left">
-            <div class="seg" id="tasks" role="group" aria-label="What the fingertips should follow">
+            <div class="seg" id="tasks" role="group" aria-label="Path of the fingertips">
               <button type="button" class="is-on" data-task="step">Step</button><button type="button" data-task="ellipse_slow">Slow ellipse</button><button type="button" data-task="ellipse_fast">Fast ellipse</button><button type="button" data-task="lissajous">Figure eight</button><button type="button" data-task="drawn" disabled>Your path</button>
             </div>
           </div>
@@ -90,7 +90,7 @@
             <p class="score__rmse" id="rmse-a">&nbsp;</p>
           </div>
           <figure class="top">
-            <canvas id="top" aria-label="Top view of the fingertips, to scale; draw a path here for both grippers to follow"></canvas>
+            <canvas id="top" aria-label="Top view of the fingertips, to scale. If a path is drawn here, both grippers follow it."></canvas>
             <figcaption id="note">&nbsp;</figcaption>
           </figure>
           <div class="score ours">
@@ -104,14 +104,15 @@
           </div>
         </div>
         <p class="fine">
-          The fingertips on the four tasks are the benchmark&rsquo;s recordings on the SoMo / PyBullet simulator; the rest of each finger is drawn along its
-          static bending shape, 25 times larger than it is. A drawn path runs live on the twin fitted to the true motion, so its numbers differ from
-          the benchmark&rsquo;s.
+          Both grippers do the same task, and the white rings are the targets. The large numbers show the current error of the fingertips, the small ones the
+          root mean square error (RMSE) of the run so far. The four tasks are replays of the benchmark on the simulator (SoMo, based on PyBullet). A drawn
+          path runs live on the twin fitted to the true motion, so its numbers differ from those of the benchmark. The bending is drawn 25 times larger than
+          it is, and the fingers between palm and tip are drawn along their static bending shape.
         </p>
 
         <section class="part" id="video">
-          <h2>The project, explained</h2>
-          <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
+          <h2>Video</h2>
+          <p class="part__line">The video explains the problem, the method and the results. It has a voice and captions.</p>
           <div class="told">
             <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=4b2a3994" src="assets/explained.mp4?v=4b2a3994"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
@@ -119,76 +120,76 @@
         </section>
 
         <section class="part" id="how">
-          <h2>How it works</h2>
-          <p class="part__line">Video gives a model, the model gives a plan, and a measurement corrects the plan.</p>
+          <h2>Method</h2>
+          <p class="part__line">The motion of the fingers is measured in camera images, and a twin is fitted to it. The controller uses the twin to plan ahead, and an observer corrects for the errors of the twin.</p>
           <div class="works">
             <article>
-              <img src="assets/how-marks.webp" width="900" height="580" loading="lazy" alt="Three soft fingers with coloured marks, and four cameras around them. Coloured lines of sight run from the three cameras at the sides to the marks. Next to it are two of the camera pictures, with a circle around every mark that was found." />
+              <img src="assets/how-marks.webp" width="900" height="580" loading="lazy" alt="Three soft fingers with coloured markers, and four cameras around them. Coloured lines of sight run from the three cameras at the sides to the markers. Next to it are two of the camera images, with a circle around every marker that was found." />
               <div>
-                <h3><span>Marks in space:</span> <span>tracking and triangulation</span></h3>
-                <p>A rigid robot measures its joints. A soft finger has none: it bends everywhere at once. So cameras have to watch it.</p>
-                <p>A motor shakes the fingers with a <b>chirp</b>: faster and faster, from 1 to 45 swings a second. That shows how they answer at every speed.</p>
-                <p>In every picture, the coloured marks are found by their colour, or by the point tracker <b>CoTracker3</b>. <b>Triangulation</b> then puts a mark where the lines of sight cross. The marks face sideways, so the camera above does not see them.</p>
+                <h3>Tracking and triangulation</h3>
+                <p>A rigid robot has a sensor in every joint. A soft finger bends everywhere and has no joints, so its motion has to be measured with cameras.</p>
+                <p>To record how a finger responds at every speed, a motor shakes it with a <b>chirp</b>, a signal that becomes faster and faster, from 1 to 45 swings per second.</p>
+                <p>The coloured markers on the finger are found in two ways, by their colour in every image and with <b>CoTracker3</b>, a neural network that follows points through a video. <b>Triangulation</b> then computes the position of a marker in space as the point closest to the lines of sight from the cameras. The camera above does not see the markers.</p>
                 <img class="eq" src="assets/eq-marks.svg" width="443" height="62" alt="Over all points p, minimize the sum over the cameras of the squared distance between p and the line of sight." />
               </div>
             </article>
             <article>
-              <img src="assets/how-twin.webp" width="900" height="620" loading="lazy" alt="The twin of a finger: a chain of weights with springs between them, bent to one side. The chart next to it shows how far the finger bends over two seconds. The first guess of the twin is 86 millimetres off the video, the twin after the fit 12 millimetres." />
+              <img src="assets/how-twin.webp" width="900" height="620" loading="lazy" alt="The twin of a finger: a chain of masses with springs between them, bent to one side. The chart next to it shows how far the finger bends over two seconds. The first guess of the twin is 86 millimetres off the video, the twin after the fit 12 millimetres." />
               <div>
-                <h3><span>The twin:</span> <span>mass-spring model and system identification</span></h3>
-                <p>The controller will look ahead 50 times a second, so the model has to be simple: a chain of weights, ten in this finger, with springs that resist bending. Three numbers make it a finger: its <b style="--c: var(--gold)">stiffness <i>α</i></b>, its <b style="--c: var(--gold)">damping <i>γ</i></b> and the <b style="--c: var(--gold)">pull of the motor <i>b</i></b>.</p>
-                <p><b>System identification</b> finds them. The twin gets the same motor signal as the finger, and the <b>Levenberg&ndash;Marquardt</b> method turns the three numbers until both move alike. The stiffer direction then gets its own <i>α</i> and <i>b</i>.</p>
+                <h3>Mass-spring model and system identification</h3>
+                <p>The controller will use the model to look ahead 50 times per second, so the model has to be simple. We use a chain of point masses, ten in this finger, with springs that resist bending. Its <b style="--c: var(--gold)">stiffness <i>α</i></b>, its <b style="--c: var(--gold)">damping <i>γ</i></b> and the <b style="--c: var(--gold)">gain of the motor <i>b</i></b> are unknown.</p>
+                <p><b>System identification</b> finds these numbers. The twin gets the same motor signal as the finger, and the <b>Levenberg-Marquardt</b> method adjusts the numbers until both move alike. In this example, the finger swings by up to 300 mm. The twin is 86 mm off before the fit and 12 mm afterwards. The stiffer bending direction then gets its own <i>α</i> and <i>b</i>.</p>
                 <img class="eq" src="assets/eq-twin.svg" width="415" height="38" alt="The twin: m times y two dots plus gamma K y dot plus K y equals b u, where K equals alpha times J transposed J." />
-                <img class="eq" src="assets/eq-fit.svg" width="311" height="71" alt="Over alpha, gamma and b, minimize the sum over all moments t and all weights i of the squared difference between y of the twin and y on the video." />
-                <p class="key"><i>y</i>: how far each weight is pushed aside. <i>J y</i>: the bend at every joint. <i>u</i>: the motor torque.</p>
+                <img class="eq" src="assets/eq-fit.svg" width="311" height="71" alt="Over alpha, gamma and b, minimize the sum over all moments t and all masses i of the squared difference between y of the twin and y on the video." />
+                <p class="key">Here, <i>y</i> is the sideways displacement of the masses <i>m</i>, <i>J y</i> the bending at every joint, <i>K</i> the stiffness matrix and <i>u</i> the motor torque.</p>
               </div>
             </article>
             <article>
               <img src="assets/how-mpc.webp" width="900" height="600" loading="lazy" alt="A fingertip follows an ellipse, and the next stretch of its way is drawn as a dotted line. The chart next to it shows the fingertip and the motor torque up to now, and the plan for the next 0.4 seconds." />
               <div>
-                <h3><span>Looking ahead:</span> <span>model predictive control</span></h3>
-                <p>A controller that only reacts comes late: PID follows the three paths 0.2 to 0.4 seconds behind. A twin can look ahead.</p>
-                <p>50 times a second, <b>model predictive control (MPC)</b> lets it run. Of all plans for the next 0.4 seconds, 20 torques for each motor, it takes the one that keeps the fingertip closest to its path with little extra torque. That is a <b>quadratic program (QP)</b>, solved in a few milliseconds.</p>
-                <p>Only the first torque is carried out. Then it measures, and plans again.</p>
+                <h3>Model predictive control</h3>
+                <p>A controller that only reacts to the error is always late. On the gripper with identical fingers, for example, PID follows the three moving paths with a delay of 0.2 to 0.4 seconds. A controller with a twin can plan ahead.</p>
+                <p><b>Model predictive control (MPC)</b> uses the twin to compute the torques for the next 0.4 seconds, 20 for each motor, that keep the fingertip closest to its path with little extra torque. This is a <b>quadratic program (QP)</b>, which is solved in a few milliseconds.</p>
+                <p>MPC applies only the first torque of the plan. Then it measures the fingertip again and makes a new plan, 50 times per second.</p>
                 <img class="eq" src="assets/eq-mpc.svg" width="366" height="86" alt="Over the torques u, minimize the sum over the next 20 steps of the weighted squared distances between the fingertip z and its path r, and between the torque u and u s." />
                 <p class="eqs">
                   <img class="eq" src="assets/eq-ahead.svg" width="205" height="39" alt="The twin gives the next state: x j plus one equals A x j plus B u j." />
                   <img class="eq" src="assets/eq-limit.svg" width="142" height="41" alt="No torque is larger than 6 newton metres." />
                 </p>
-                <p class="key"><i>z</i>: the fingertip. <i>r</i>: its path. <i>u<sub>s</sub></i>: the torque that holds it there. <i>Q</i>, <i>R</i>: how much each part counts. <i>x</i>: where the weights of the twin are, and how fast they move.</p>
+                <p class="key">Here, <i>z</i> is the fingertip, <i>r</i> its path and <i>u<sub>s</sub></i> the torque that holds it there. <i>Q</i> and <i>R</i> set how much each part counts, and <i>x</i> contains the positions and speeds of the masses.</p>
               </div>
             </article>
             <article>
               <img src="assets/how-offset.webp" width="900" height="620" loading="lazy" alt="A finger with its tip on the target, and its twin, which expects it elsewhere. In the chart, the finger settles at the target of 12.0 millimetres, while the twin expects 4.9. The gap between the two curves is d." />
               <div>
-                <h3><span>When the twin is wrong:</span> <span>offset-free MPC</span></h3>
-                <p>No twin is perfect. This one knows the rhythm of the finger, but it answers a third too weakly. So plain MPC pushes too hard, and the finger bends almost twice as far as it should.</p>
-                <p>An <b>observer</b>, here a Kalman filter, compares the <b class="other">measured fingertip <i>z</i></b> with <b style="--c: var(--gold)">what the twin expects, <i>ẑ</i></b>, and keeps the difference <i>d</i>. The next plan aims that much shorter. <i>d</i> rests only when the error is zero: the twin is still wrong, but the finger is right.</p>
+                <h3>Offset-free MPC</h3>
+                <p>The plans of MPC contain the errors of the twin. The twin in this example moves in the right rhythm, but its swings in the chirp test are a third too small. Because it expects too little from every torque, plain MPC pushes too hard, and the finger bends almost twice as far as it should.</p>
+                <p>Offset-free MPC adds an <b>observer</b>, here a Kalman filter. It compares the <b class="other">measured fingertip <i>z</i></b> with the position <b style="--c: var(--gold)"><i>ẑ</i> that the twin expects</b> and stores the difference <i>d</i>. The next plan then aims at <i>r</i>&thinsp;&minus;&thinsp;<i>d</i> instead of the target <i>r</i>. The difference stops changing only when the error is zero. In the picture, the finger rests on the target at 12 mm, although the twin still expects 4.9 mm.</p>
                 <img class="eq" src="assets/eq-observer.svg" width="265" height="37" alt="At every step, d becomes d plus L times the measured z minus the expected z minus d." />
                 <img class="eq" src="assets/eq-rest.svg" width="320" height="37" alt="At rest, the measured z equals the expected z plus d, which is r minus d plus d, which is the target r." />
-                <p class="key"><i>r</i>: the target. <i>L</i>: how fast <i>d</i> follows. The second line holds once <i>d</i> is at rest.</p>
+                <p class="key">Here, <i>L</i> sets how fast <i>d</i> follows the measurement. The second equation holds when <i>d</i> is constant.</p>
               </div>
             </article>
           </div>
           <p class="fine">
-            All pictures show the simulation; in the two lower ones, the bending is drawn 40 times larger. While a finger is steered, the simulator measures its tip: the cameras are only used to make the twin. The code:
+            All pictures show the simulation, and the bending in the two lower ones is drawn 40 times larger. The cameras are only used to identify the twin. During control, the simulator provides the position of the fingertip. The code for
             <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/identify/cameras.py">triangulation</a>,
-            <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/twin/chain.py">twin</a>,
-            <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/identify/fit.py">system identification</a>,
-            <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/control/tracking.py">MPC and observer</a>.
+            <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/twin/chain.py">the twin</a>,
+            <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/identify/fit.py">system identification</a> and
+            <a href="https://github.com/JerryPlain/SoftTwinBench/blob/main/src/softtwinbench/control/tracking.py">MPC with the observer</a> is on GitHub.
           </p>
         </section>
 
         <section class="part">
-          <h2>The whole pipeline, all in SoMo</h2>
-          <p class="part__line">The gripper is simulated, filmed and tracked in SoMo, a twin is fitted to each kind of tracking, and every controller is scored back on the same simulator.</p>
+          <h2>Pipeline</h2>
+          <p class="part__line">The gripper is simulated and filmed in SoMo, a simulator for soft robots. Its motion is measured in three ways, which give three twins, and all controllers are tested on the same simulator.</p>
           <div class="pipe" id="pipe">
             <svg class="pipe__wires" id="wires" aria-hidden="true"></svg>
             <div class="pipe__col">
               <p class="pipe__n">1</p>
               <h3>Simulate</h3>
               <p class="pipe__sub">SoMo, on PyBullet</p>
-              <div class="node" data-id="grip"><b>Two soft grippers</b><span>three alike, 10 segments; three designs, 6, 12 and 8</span></div>
+              <div class="node" data-id="grip"><b>Two soft grippers</b><span>identical fingers (10 segments) or different ones (6, 12 and 8)</span></div>
               <div class="node" data-id="chirp"><b>Chirp torques</b><span>1 to 45 Hz, one bending axis at a time</span></div>
               <div class="node" data-id="cams"><b>Four virtual cameras</b><span>render every frame of the recording</span></div>
               
@@ -196,39 +197,40 @@
             <div class="pipe__col">
               <p class="pipe__n">2</p>
               <h3>Observe</h3>
-              <p class="pipe__sub">three ways to track the fingers</p>
+              <p class="pipe__sub">three ways to measure the motion</p>
               <div class="node" data-id="kp"><b>Simulator keypoints</b><span>the true motion, as a reference</span></div>
-              <div class="node" data-id="mk"><b>Colour markers</b><span>detected in each view, then triangulated</span></div>
-              <div class="node" data-id="ct"><b>CoTracker3</b><span>point tracks of the markers, triangulated</span></div>
+              <div class="node" data-id="mk"><b>Colour markers</b><span>found in every image, then triangulated</span></div>
+              <div class="node" data-id="ct"><b>CoTracker3</b><span>markers followed through the video, then triangulated</span></div>
               
             </div>
             <div class="pipe__col">
               <p class="pipe__n">3</p>
               <h3>Identify</h3>
-              <p class="pipe__sub">a twin for each way of tracking</p>
+              <p class="pipe__sub">one twin for each measurement</p>
               <div class="node" data-id="tor"><b>True-motion twin</b><span>fitted to the keypoints</span></div>
-              <div class="node" data-id="tmk"><b>Marker twin</b><span>fitted to the marker tracks</span></div>
-              <div class="node" data-id="tct"><b>Point-track twin</b><span>fitted to the point tracks</span></div>
-              <p class="pipe__note"><span class="tex" data-tex="M\ddot y+D\dot y+Ky=B\,u"></span>A chain of masses and springs per finger and bending axis, fitted by Levenberg&ndash;Marquardt; a twin passes if its stiffness ratio is within 15&thinsp;% of the design. All 18 do.</p>
+              <div class="node" data-id="tmk"><b>Marker twin</b><span>fitted to the colour markers</span></div>
+              <div class="node" data-id="tct"><b>Point-track twin</b><span>fitted to the tracks of CoTracker3</span></div>
+              <p class="pipe__note"><span class="tex" data-tex="M\ddot y+D\dot y+Ky=B\,u"></span>Each finger has one chain of masses and springs per bending axis. A twin passes the check if the ratio of its two stiffnesses is within 15&thinsp;% of the design, and all 18 twins do.</p>
             </div>
             <div class="pipe__col">
               <p class="pipe__n">4</p>
               <h3>Control</h3>
-              <p class="pipe__sub">eight controllers, each sees only the tips</p>
+              <p class="pipe__sub">eight controllers that measure only the fingertips</p>
               <div class="node" data-id="cno"><b>No model</b><span>PID, gain-scheduled PID, fuzzy PID</span></div>
-              <div class="node" data-id="ctw"><b>The twin as predictor</b><span>MPC, offset-free MPC, MPPI</span></div>
-              <div class="node" data-id="crl"><b>Learned on the twin</b><span>PPO, SAC, trained on the marker twin</span></div>
-              <p class="pipe__note">Model-based controllers run once with each twin, so the benchmark measures what a twin is worth for control.</p>
+              <div class="node" data-id="ctw"><b>Planning with the twin</b><span>MPC, offset-free MPC, MPPI</span></div>
+              <div class="node" data-id="crl"><b>Training on the twin</b><span>PPO and SAC, on the marker twin</span></div>
+              <p class="pipe__note">The controllers that plan with the twin run once with each of the three twins.</p>
             </div>
           </div>
           <div class="pipe__back" aria-hidden="true">
             <svg viewBox="0 0 1000 44" preserveAspectRatio="none"><path d="M875 2v22a14 14 0 0 1-14 14H139a14 14 0 0 1-14-14V10" /><path class="head" d="M118 16l7-11 7 11" /></svg>
-            <span>scored on the SoMo gripper, at a 0.2 ms physics step: the benchmark above</span>
+            <span>tested on the simulated gripper, with a physics step of 0.2 ms</span>
           </div>
         </section>
 
         <section class="part">
-          <h2>How the two decide</h2>
+          <h2>The two selected controllers</h2>
+          <p class="part__line">Other controllers can be selected in the demo at the top of the page.</p>
           <div class="how">
             <article class="other" id="how-a"></article>
             <article class="ours" id="how-b"></article>
@@ -236,35 +238,35 @@
         </section>
 
         <section class="part">
-          <h2>All eight, on the simulator</h2>
-          <p class="part__line">Mean tip error over the four tasks, <span id="board-title">three alike</span>. The two on the stage are in colour.</p>
+          <h2>Results of all eight controllers</h2>
+          <p class="part__line">The bars show the average error over the four tasks on the gripper with <span id="board-title">identical fingers</span>. Controllers that plan with a twin have one bar per twin. The two selected controllers are in colour.</p>
           <div class="board" id="board"></div>
           <p class="fine">
-            Tip RMSE on the SoMo / PyBullet simulator, in its scaled units, where a finger is 2,000 mm long and the targets reach 12 mm on the soft axis and
-            4 mm on the stiff one. Model-based controllers run once per twin; PPO and SAC are the mean of three seeds.
-            <a href="https://github.com/JerryPlain/SoftTwinBench#control-on-the-simulator">The full table</a>
+            The error is the RMSE of the fingertips on the simulator. In its scaled units, a finger is 2,000 mm long, and the targets have an amplitude of
+            12 mm on the soft axis and 4 mm on the stiff one. The
+            <a href="https://github.com/JerryPlain/SoftTwinBench#control-on-the-simulator">full table</a> is in the README.
           </p>
         </section>
 
         <section class="part" id="weights">
-          <h2>The twin, or its settings?</h2>
-          <p class="part__line">Among the eight, the twin from point tracks beats the one fitted to the true motion almost four times over. That cannot be the twin. So every twin ran again, with the same settings for all.</p>
+          <h2>Effect of the twin and of the weights</h2>
+          <p class="part__line">With identical fingers, offset-free MPC has an error of 0.84 mm with the twin from point tracks and 3.14 mm with the twin fitted to the true motion. This needs an explanation, because a twin from images cannot be the better model. The two runs also differ in the <i>weights</i>. These are parameters of the controller, such as the gain of the observer, and they were tuned for each twin separately.</p>
           <div class="weights">
             <div>
-              <div class="seg" id="weightsGripper" role="group" aria-label="Which gripper"><button type="button" class="is-on" data-gripper="homo">Three alike</button><button type="button" data-gripper="hetero">Three designs</button></div>
+              <div class="seg" id="weightsGripper" role="group" aria-label="Gripper"><button type="button" class="is-on" data-gripper="homo">Identical fingers</button><button type="button" data-gripper="hetero">Different fingers</button></div>
               <div id="weightsChart"></div>
             </div>
             <div class="weights__say">
-              <p><b>The lines</b> are the three twins with the same settings. They stay close together: where a twin comes from changes the error 1.04 to 1.6 times.</p>
-              <p><b>The dots</b> are the settings that were tuned for each twin, as in the race above. They change the error of one and the same twin 1.5 to 2.8 times.</p>
-              <p>The tuning ran on a target that stands still. Only the twin from point tracks needs a fast observer there, so only that one got it. On moving targets, a fast observer helps every twin.</p>
+              <p>We therefore ran every twin with the weights of every other twin. With the same weights, another twin changes the error by a factor of 1.04 to 1.6. With the same twin, other weights change it by a factor of 1.5 to 2.8. Most of the difference therefore comes from the weights.</p>
+              <p>The lines in the chart show the three twins with equal weights, while the observer becomes faster from left to right. The dots show each twin with the weights that were tuned for it.</p>
+              <p>The tuning used a target that does not move. With identical fingers, only the twin from point tracks needs a fast observer for this, so only this twin got one. When the target moves, a fast observer helps every twin.</p>
             </div>
           </div>
         </section>
 
         <section class="part">
-          <h2>In the simulator</h2>
-          <p class="part__line">Offset-free MPC, whose only model is a twin identified from camera images, steering the simulated gripper through a pebble strike and two balls it knows nothing about.</p>
+          <h2>Disturbances and unknown objects</h2>
+          <p class="part__line">In this clip, offset-free MPC controls the simulated gripper with a twin from camera images. A pebble hits one finger, a ball is rolled on the fingertips, and another ball is held by friction. The controller has no information about these objects.</p>
           <figure class="clip">
             <video data-loop muted playsinline loop preload="metadata" poster="https://jerryplain.github.io/assets/img/projects/softtwinbench.jpg" src="https://jerryplain.github.io/assets/video/projects/softtwinbench-hd.mp4"></video>
           </figure>
@@ -272,8 +274,8 @@
 
         <section class="part blog" id="blog">
           <div>
-            <h2>Behind the project</h2>
-            <p class="part__line">Curious about the implementation details, the dead ends, and my thoughts on where this goes next? I am writing them up on my blog.</p>
+            <h2>Blog post</h2>
+            <p class="part__line">I am writing a blog post about the implementation, the attempts that did not work, and possible next steps.</p>
           </div>
           <a class="blog__go" href="https://jerryplain.github.io/blog/">
             <span>Visit my blog<svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" /></svg></span>
@@ -287,7 +289,7 @@
           <a href="https://jerryplain.github.io/DeepUS-Nav/">
             <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-nav.jpg" alt="" loading="lazy" width="960" height="600" /></span>
             <b>DeepUS-Nav</b>
-            <span>Autonomous ultrasound navigation</span>
+            <span>Autonomous robotic ultrasound navigation</span>
           </a>
           <a href="https://jerryplain.github.io/DeepUS-Sim/">
             <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-sim.jpg" alt="" loading="lazy" width="960" height="600" /></span>
@@ -308,8 +310,8 @@
         <a href="https://jerryplain.github.io/projects/">All projects</a>
       </footer>
     </div>
-    <script type="module" src="demo/app.js?v=9d061c4665"></script>
+    <script type="module" src="demo/app.js?v=9ff949dc48"></script>
     <script type="module" src="demo/told.js?v=1"></script>
-    <script type="module" src="demo/weights.js?v=c4ad320fc2"></script>
+    <script type="module" src="demo/weights.js?v=fce5740fe8"></script>
   </body>
 </html>

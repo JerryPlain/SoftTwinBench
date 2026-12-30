@@ -15,7 +15,7 @@ const TWINS = ["oracle", "vision_classic", "vision_fm"];
 const TWIN = { oracle: "True motion", vision_classic: "Colour markers", vision_fm: "Point tracks" };
 const TWIN_SHORT = { oracle: ["True motion", "Truth"], vision_classic: ["Markers", "Markers"], vision_fm: ["Point tracks", "Tracks"] };
 const TWIN_LONG = { oracle: "twin fitted to the true motion", vision_classic: "twin from colour markers", vision_fm: "twin from point tracks" };
-const GRIPPER = { homo: "Three alike", hetero: "Three designs" };
+const GRIPPER = { homo: "Identical fingers", hetero: "Different fingers" };
 const ORDER = ["PID", "PID-GS", "PID-fuzzy", "MPC", "MPC-OF", "MPPI", "PPO", "SAC"];
 
 // what each controller is, in a line and a formula (src/softtwinbench/control)
@@ -23,49 +23,49 @@ const INFO = {
   PID: {
     name: "PID",
     kind: "No model",
-    line: "Reacts to the error it already has: one loop per finger and axis, gains tuned on the simulator.",
+    line: "PID reacts to the error that is already there. Every finger and axis has its own control loop, and the gains were tuned on the simulator.",
     tex: [String.raw`u_k=\operatorname{sat}\big(k_p\,e_k+I_k+k_d\,D_k\big),\qquad e_k=r_k-z_k`, String.raw`I_{k+1}=I_k+k_i\,e_k\,\Delta t\ \text{(unsaturated)},\qquad D_k=a\,\tfrac{e_k-e_{k-1}}{\Delta t}+(1-a)\,D_{k-1}`],
   },
   "PID-GS": {
-    name: "PID, gain-scheduled",
+    name: "Gain-scheduled PID",
     kind: "No model",
-    line: "PID with three gain sets, tuned for small, medium and large targets; it switches to the set nearest the current target.",
+    line: "This PID controller has three sets of gains, which were tuned for small, medium and large targets. It uses the set that is closest to the current target.",
     tex: [String.raw`(k_p,k_i,k_d)_k=K_{j^\ast},\qquad j^\ast=\arg\min_j\,\big|\,s_j-|r_k|\,\big|`, String.raw`s=(4,\,12,\,24)\ \text{mm on the soft axis},\ (2,\,4,\,8)\ \text{on the stiff one}`],
   },
   "PID-fuzzy": {
-    name: "PID, fuzzy schedule",
+    name: "Fuzzy PID",
     kind: "No model",
-    line: "The same three gain sets, blended instead of switched: a Takagi–Sugeno fuzzy schedule.",
+    line: "This controller has the same three sets of gains as gain-scheduled PID. It interpolates between the set below and the set above the current target (Takagi-Sugeno).",
     tex: [String.raw`K(|r_k|)=(1-w)\,K_j+w\,K_{j+1},\qquad w=\frac{|r_k|-s_j}{s_{j+1}-s_j}`],
   },
   MPC: {
     name: "MPC",
     kind: "Plans with the twin",
-    line: "Plans the next 0.4 s with the twin and applies the first torque. Whatever gain error the twin has becomes a steady offset.",
+    line: "MPC plans the next 0.4 seconds with the twin and applies the first torque. If the twin expects too much or too little motion, a steady error remains.",
     tex: [String.raw`\min_{u_0..u_{N-1}}\ \sum_{j=1}^{N-1}\|Cx_j-r_j\|_Q^2+\|x_N-x_s\|_P^2+\sum_{j=0}^{N-1}\|u_j-u_s\|_R^2`, String.raw`x_{j+1}=Ax_j+Bu_j,\qquad |u_j|\le u_{\max},\qquad N=20`],
   },
   "MPC-OF": {
     name: "Offset-free MPC",
     kind: "Plans with the twin",
-    line: "MPC that also estimates the constant offset between the twin and the gripper, and shifts its targets to cancel it.",
+    line: "Offset-free MPC also estimates the constant offset between the twin and the gripper. It shifts its targets by this offset, so that no steady error remains.",
     tex: [String.raw`\begin{bmatrix}\hat x\\ \hat d\end{bmatrix}\leftarrow\begin{bmatrix}\hat x\\ \hat d\end{bmatrix}+L\,\big(z_k-C\hat x-\hat d\big)`, String.raw`u_s=G^{-1}(r-\hat d),\qquad G=C\,(I-A)^{-1}B`],
   },
   MPPI: {
     name: "MPPI",
     kind: "Plans with the twin",
-    line: "Tries 256 noisy variations of its plan through the twin and averages them, weighted by cost. Same cost and observer as offset-free MPC.",
+    line: "MPPI (model predictive path integral control) tries 256 random variations of its plan on the twin and averages them, weighted by their cost. It has the same cost and observer as offset-free MPC.",
     tex: [String.raw`U\leftarrow\sum_{k=1}^{256}w_k\,U_k,\qquad w_k\propto e^{-(J(U_k)-J_{\min})/\lambda}`, String.raw`U_k=\operatorname{clip}(U+\varepsilon_k),\qquad \varepsilon_k\ \text{correlated along the horizon}`],
   },
   PPO: {
     name: "PPO",
-    kind: "Learned on the twin",
-    line: "A neural policy learned by trial and error on the twin alone, 10 M steps, never on the gripper. It sees the same 0.4 s preview as MPC.",
+    kind: "Trained on the twin",
+    line: "PPO (proximal policy optimisation) is a method of reinforcement learning. The neural network was trained for 10 million steps on the twin alone, never on the gripper. It sees the path for the next 0.4 seconds, as MPC does.",
     tex: [String.raw`u_k=u_{\text{scale}}\operatorname{clip}\big(\mu_\theta(o_k),-1,1\big)`, String.raw`\text{reward}=-\big(\|e_k/e_{\max}\|^2+\lambda\|a_k\|^2+\rho\,\|a_k-a_{k-1}\|^2\big)`],
   },
   SAC: {
     name: "SAC",
-    kind: "Learned on the twin",
-    line: "Off-policy, entropy-regularised learning on the twin alone, 1 M steps; the same observation and reward as PPO.",
+    kind: "Trained on the twin",
+    line: "SAC (soft actor-critic) is an off-policy method of reinforcement learning with entropy regularisation. The network was trained for 1 million steps on the twin alone, with the same observation and reward as PPO.",
     tex: [String.raw`u_k=u_{\text{scale}}\tanh\big(\mu_\theta(o_k)\big)`, String.raw`o_k=\big(r_{k+j}-z_k\big)_{j=0}^{20},\ z_k,\ \Delta z_k,\ \Delta z_{k-1},\ \textstyle\sum e,\ a_{k-1}`],
   },
 };
@@ -259,8 +259,8 @@ function start(data, index, policies) {
     const live = state.task === "drawn";
     box.classList.toggle("is-live", live);
     $("note").innerHTML = live
-      ? "Live in your browser, on the twin fitted to the true motion. <b>Click a finger</b> to flick it."
-      : "Recorded on the SoMo simulator: the benchmark&rsquo;s own runs. <b>Draw a path in the box</b> to run both live.";
+      ? "The path runs live, on the twin fitted to the true motion. <b>Click a finger</b> to flick it."
+      : "The runs were recorded in the benchmark. <b>Draw a path in the box</b> to run both live.";
     const made = {};
     try {
       for (const side of ["a", "b"]) {
@@ -512,9 +512,9 @@ function start(data, index, policies) {
         <p class="how__line">${info.line}</p>
         <div class="how__tex">${info.tex.map(tex).join("")}</div>
         <dl class="how__stats">
-          <div><dt>Mean error, three alike</dt><dd>${h.rmse.toFixed(2)}<small>mm</small></dd></div>
-          <div><dt>Mean error, three designs</dt><dd>${e.rmse.toFixed(2)}<small>mm</small></dd></div>
-          <div><dt>Steady state, ${GRIPPER[state.gripper].toLowerCase()}</dt><dd>${here.sse.toFixed(2)}<small>mm</small></dd></div>
+          <div><dt>Average error,<br />identical fingers</dt><dd>${h.rmse.toFixed(2)}<small>mm</small></dd></div>
+          <div><dt>Average error,<br />different fingers</dt><dd>${e.rmse.toFixed(2)}<small>mm</small></dd></div>
+          <div><dt>Steady state,<br />${GRIPPER[state.gripper].toLowerCase()}</dt><dd>${here.sse.toFixed(2)}<small>mm</small></dd></div>
         </dl>`;
     }
     board();
@@ -527,7 +527,7 @@ function start(data, index, policies) {
       const keys = kind === "policy" ? [0, 1, 2].map((s) => `${c}/vision_classic/s${s}`) : [t ? `${c}/${t}` : c];
       const v = mean(keys.map((k) => score(g, k).rmse));
       const on = ["a", "b"].filter((s) => state[s].ctrl === c && (kind !== "twin" || state[s].twin === t));
-      return { label: INFO[c].name, sub: t ? TWIN[t] : kind === "policy" ? "mean of 3 seeds" : "", v, on };
+      return { label: INFO[c].name, sub: t ? TWIN[t] : kind === "policy" ? "average of 3 seeds" : "", v, on };
     });
     const max = Math.max(...rows.map((r) => r.v));
     $("board-title").textContent = GRIPPER[g].toLowerCase();
@@ -585,7 +585,7 @@ function start(data, index, policies) {
       shown = time;
       for (const side of ["a", "b"]) {
         $(`now-${side}`).textContent = now[side].toFixed(1);
-        $(`rmse-${side}`).textContent = `${runs[side].metrics().rmse.toFixed(2)} mm over the run`;
+        $(`rmse-${side}`).textContent = `RMSE so far: ${runs[side].metrics().rmse.toFixed(2)} mm`;
       }
     }
   });

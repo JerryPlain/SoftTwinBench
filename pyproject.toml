@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "softtwinbench"
 version = "0.1.0"
-description = "A benchmark of soft robot controllers whose models are physics twins identified from camera images."
+description = "Compares eight controllers for a soft robot gripper, from PID and MPC to PPO and SAC. The models of the gripper (physics twins) are identified from camera images. In simulation with SoMo and PyBullet."
 readme = "README.md"
 license = "MIT"
 authors = [{name = "Shijie Zhou"}]

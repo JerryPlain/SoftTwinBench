@@ -8,7 +8,7 @@ authors:
 repository-code: "https://github.com/JerryPlain/SoftTwinBench"
 license: MIT
 date-released: 2026-12-03
-abstract: "SoftTwinBench identifies physics twins of a soft three-finger gripper from camera images and benchmarks eight controllers that use them, from PID and MPC to PPO and SAC, on the simulator."
+abstract: "SoftTwinBench identifies simple models (physics twins) of a soft three-finger gripper from camera images and compares eight controllers on the simulated gripper, from PID and MPC to PPO and SAC. A twin from images is good enough for control if the controller corrects for the errors of the twin, and the tuned weights of the controller matter more than the source of the twin."
 keywords:
   - "soft robotics"
   - "system identification"
