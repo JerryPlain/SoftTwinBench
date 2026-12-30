@@ -26,11 +26,19 @@ benchmark runs on the simulator, or draw a path and run them live in your browse
 
 ---
 
-Can a **physics-informed twin identified from nothing but camera images** steer a soft robot as well
-as a twin fitted to the true motion? SoftTwinBench answers this end to end on a simulated
-three-finger soft gripper: it **simulates** the gripper, **observes** it with cameras, **identifies**
-a mass-spring twin per finger and bending axis, and **benchmarks** eight controllers that use those
-twins, on the simulator itself.
+**Why.** A soft finger bends everywhere at once. It has no joint to read, and no data sheet says how stiff it is.
+A controller that plans ahead needs a model all the same, and the one sensor that sees the whole finger is a camera.
+
+**The question.** Can a physics twin identified from nothing but camera images steer a soft gripper as well as a twin
+fitted to the true motion? And when two of them differ, is it the twin, or the settings of the controller around it?
+
+**The answer.** It can, once the controller corrects for what the twin gets wrong. With the same tuned settings, the
+twins from images track at least as closely as the one fitted to the true motion. How the controller is set matters more
+than where its twin comes from: it changes the tracking error 1.5 to 2.8 times, the twin 1.04 to 1.6 times.
+
+SoftTwinBench takes the whole way on a simulated three-finger soft gripper: it **simulates** the gripper, **observes**
+it with cameras, **identifies** a mass-spring twin per finger and bending axis, and **benchmarks** eight controllers,
+on the simulator itself.
 
 <p align="center"><img src="docs/assets/overview.png" width="100%" alt="Simulate, observe, identify, control"></p>
 
@@ -45,9 +53,11 @@ twins, on the simulator itself.
 
 - **Twins from pixels.** Colour markers or CoTracker3 point tracks, triangulated from the three side cameras,
   identify every finger's twin; all 18 twins recover the design stiffness ratio within 0.3-13 %.
-- **Vision twins control as well as the oracle.** With offset-free MPC, the twin identified by
-  CoTracker3 tracks within 0.84 mm on average (homogeneous gripper) and 0.96 mm (heterogeneous), at
-  least as well as the oracle twin.
+- **Vision twins control as well as the oracle.** Offset-free MPC on the twin from CoTracker3 tracks within 0.84 mm on
+  average (homogeneous gripper) and 0.96 mm (heterogeneous). With the weights tuned for any of the three twins, the
+  twins from images are never behind the oracle twin.
+- **The twin and the weights, taken apart.** Every twin also runs with every other twin's controller weights. Most of what
+  looks like a better twin in a benchmark is a better setting.
 - **Eight controllers, one protocol.** PID, two gain-scheduled PIDs, nominal and offset-free MPC,
   MPPI, and PPO / SAC policies trained only on the twin; every controller sees only the measured
   tips and every weight is tuned on the simulator with the same protocol.
@@ -91,38 +101,73 @@ RL seeds.</sub>
 | PID | - | 2.74 | 0.01 | 3.48 | 0.03 | 0.03 |
 | PID, gain-scheduled | - | 2.42 | 0.01 | 2.95 | 0.03 | 0.06 |
 | PID, fuzzy schedule | - | 2.38 | 0.01 | 2.92 | 0.03 | 0.10 |
-| MPC | oracle | 5.35 | 1.30 | 7.53 | 6.74 | 3.7 |
+| MPC | oracle | 5.35 | 1.30 | 7.53 | 6.74 | 3.8 |
 | MPC | vision, markers | 4.98 | 0.16 | 8.55 | 6.09 | 3.8 |
-| MPC | vision, CoTracker3 | 11.54 | 13.09 | 18.05 | 17.19 | 3.8 |
-| **MPC, offset-free** | oracle | 3.14 | 0.05 | 1.59 | 0.07 | 3.0 |
-| **MPC, offset-free** | vision, markers | 1.87 | **0.00** | 1.38 | 0.05 | 3.3 |
-| **MPC, offset-free** | **vision, CoTracker3** | **0.84** | 0.01 | **0.96** | **0.04** | 3.0 |
-| MPPI | oracle | 4.84 | 0.07 | 3.67 | 0.14 | 1.6 |
-| MPPI | vision, markers | 4.47 | 0.07 | 3.59 | 0.13 | 1.6 |
-| MPPI | vision, CoTracker3 | 3.63 | 0.07 | 2.87 | 0.20 | 1.6 |
+| MPC | vision, CoTracker3 | 11.54 | 13.09 | 18.05 | 17.19 | 3.7 |
+| **MPC, offset-free** | oracle | 3.14 | 0.05 | 1.59 | 0.07 | 3.6 |
+| **MPC, offset-free** | vision, markers | 1.87 | **0.00** | 1.38 | 0.05 | 3.7 |
+| **MPC, offset-free** | **vision, CoTracker3** | **0.84** | 0.01 | **0.96** | **0.04** | 3.5 |
+| MPPI | oracle | 4.84 | 0.07 | 3.67 | 0.14 | 1.7 |
+| MPPI | vision, markers | 4.47 | 0.07 | 3.59 | 0.13 | 1.7 |
+| MPPI | vision, CoTracker3 | 3.63 | 0.07 | 2.87 | 0.20 | 1.7 |
 | PPO (3 seeds) | vision, markers | 3.17 &plusmn; 0.11 | 0.60 | 4.10 &plusmn; 0.63 | 2.28 | 1.3 |
 | SAC (3 seeds) | vision, markers | 4.30 &plusmn; 0.42 | 2.85 | 13.34 &plusmn; 2.10 | 3.43 | 1.5 |
 
-<sub>Tip RMSE in mm averaged over the four tasks; steady-state error in mm on the step task. Lengths are in
-SoMo's scaled simulation units (a finger is 2 000 mm long); the task amplitudes are 12 mm on the soft axis and
-4 mm on the stiff one.</sub>
+<sub>Tip RMSE in mm averaged over the four tasks; steady-state error in mm on the step task. Every twin runs with the
+weights tuned for it, so two rows of the same controller differ in the twin <i>and</i> in the weights; the
+<a href="#the-twin-or-the-weights">next section</a> takes them apart. Lengths are in SoMo's scaled simulation units (a finger
+is 2 000 mm long); the task amplitudes are 12 mm on the soft axis and 4 mm on the stiff one.</sub>
 
 <p align="center"><img src="docs/assets/benchmark_tracking.png" width="100%" alt="Lissajous tracking on the homogeneous gripper"></p>
 
 <sub>The figure-eight task on the homogeneous gripper. (a) Tip path of finger 0. (b) Tip error over time,
 mean over the fingers.</sub>
 
-**What this says.**
+### The twin or the weights?
 
-- **A vision twin is enough for control, if the controller corrects for offsets.** Nominal MPC inherits
-  the twin's gain error as a steady-state error (13-17 mm for the CoTracker3 twin); the offset-free
-  observer removes it, and the same twin then gives the best tracking of all.
-- **Identification error is not control error.** The CoTracker3 twin has the largest stiffness-ratio
-  errors on two finger designs and the lowest open-loop fit, yet the best closed loop: with offset correction, what counts is
-  the shape of the dynamics, not the static gain.
+In the table, the CoTracker3 twin beats the oracle twin almost fourfold on the homogeneous gripper. A twin from images
+cannot be better than one fitted to the true motion, so we ran every twin with the controller weights of every other
+twin, and all three with the same weights over a wide range (`scripts/swap_weights.py`).
+
+<p align="center"><img src="docs/assets/weights.png" width="100%" alt="Tracking error of offset-free MPC over the observer gain, one line per twin"></p>
+
+<sub>Offset-free MPC on the SoMo plant, mean over the four tasks. Lines: the three twins with equal weights, over the
+gain of the disturbance observer. Large markers: each twin with the weights that were tuned for it, as in the table
+above. (a) Three identical fingers. (b) Three finger designs.</sub>
+
+| RMSE in mm | homogeneous, weights of: oracle | markers | CoTracker3 | heterogeneous, weights of: oracle | markers | CoTracker3 |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| oracle twin | **3.14** | 1.99 | 1.32 | **1.59** | 1.42 | 1.06 |
+| markers twin | 2.97 | **1.87** | 1.25 | 1.55 | **1.38** | 1.02 |
+| CoTracker3 twin | 2.33 | 1.38 | **0.84** | 1.53 | 1.34 | **0.96** |
+
+<sub>Down a column, only the twin changes; along a row, only the weights. Bold: the rows of the benchmark table. All
+runs: <a href="docs/demo/data/weights.json"><code>docs/demo/data/weights.json</code></a>.</sub>
+
+- **Most of the gap was the weights.** They change the error of one and the same twin 1.5 to 2.8 times; the twin changes it
+  1.04 to 1.10 times on the three finger designs and 1.3 to 1.6 times on the identical fingers.
+- **Why the tuning was not neutral.** It ran on steps, as for every controller here. On a target that stands still, the
+  oracle twin hardly needs a fast observer (1.1 mm with the slowest, 1.0 mm with the fastest), but the CoTracker3 twin does
+  (2.4 and 0.5 mm). So only that twin was given a fast one, and on moving targets a fast observer helps every twin.
+- **What is left has a reason too.** The CoTracker3 twin believes that a torque bends the finger about 30 % less than the
+  other two do, on both grippers, so the same controller pushes harder with it. That pays while the observer is fast; with
+  a slow one, the same twin is the worst of the three.
+- **The room above the benchmark.** With one set of weights for all (input weight 1, observer gain 1), the three twins
+  track within 0.7 to 1.2 mm, 2.4 to 5 times closer than PID. At gain 3 the motors begin to tremble on the three designs.
+
+### What this says
+
+- **A twin from images is enough for control, if the controller corrects for offsets.** Nominal MPC inherits
+  the twin's gain error as a steady-state error (13-17 mm for the CoTracker3 twin). The offset-free observer removes
+  it, and the twins from images then track at least as closely as the oracle twin with the same weights.
+- **Compare models under equal settings, and tune on the kind of motion you score.** A benchmark that tunes every model
+  separately ranks the tuning as well.
+- **Identification error is not control error.** The CoTracker3 twin has the largest stiffness-ratio errors on two finger
+  designs and the lowest open-loop fit, and is still not behind in closed loop.
 - **Policies trained only on the twin transfer.** PPO stays within about 1 mm of the PID baselines on
   both grippers; SAC transfers to the identical fingers but not as well to the three different designs.
-- **Sampling-based MPC (MPPI) sits between PID and offset-free MPC** at half the compute.
+- **Sampling-based MPC (MPPI) needs half the compute of offset-free MPC and does not beat PID clearly:** 3.6-4.8 mm
+  against 2.7 mm on the identical fingers, 2.9-3.7 mm against 3.5 mm on the three designs.
 
 ## The twin
 
@@ -157,8 +202,8 @@ CoTracker3 point tracks of the same markers (*CoTracker3*).
 | **MPPI** | twin | tip | sampling-based MPC (256 rollouts), same cost and observer as MPC-OF |
 | **PPO** / **SAC** | twin | tip | policies trained only on the twin (randomised references, &plusmn;25 % gain randomisation), never on the plant |
 
-Every twin-based controller runs once per predictor twin (oracle, markers, CoTracker3), so the
-benchmark measures what a twin is worth for control.
+Every twin-based controller runs once per predictor twin (oracle, markers, CoTracker3), and offset-free MPC also with
+the weights of the other twins, so the benchmark measures what a twin is worth for control.
 
 <details>
 <summary><b>Benchmark protocol</b></summary>
@@ -188,7 +233,7 @@ benchmark measures what a twin is worth for control.
 git clone https://github.com/JerryPlain/SoftTwinBench.git && cd SoftTwinBench
 python -m venv .venv && source .venv/bin/activate        # Python 3.10 or newer
 pip install -e ".[control,rl,dev]"
-pytest                                                   # 76 tests, no data needed
+pytest                                                   # 80 tests, no data needed
 ```
 
 The CoTracker3 front-end additionally needs PyTorch on a GPU and the
@@ -203,6 +248,8 @@ The identified twins ship in [`twins/`](twins) and the tuned controller weights 
 python scripts/benchmark.py --plant somo --gripper homo --out results/benchmark      # every controller
 python scripts/benchmark.py --plant twin --gripper hetero --out results/benchmark    # a twin as the plant
 python scripts/plot_benchmark.py results/benchmark --plant somo --gripper homo hetero
+python scripts/swap_weights.py --jobs 12 --out results/weights                       # the twin or the weights? 1.5 CPU hours
+python scripts/plot_weights.py results/weights/weights.json --benchmark results/benchmark --out figures
 ```
 
 <details>

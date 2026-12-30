@@ -3,9 +3,9 @@
 Same protocol as the PID (``softtwinbench.control.tuning``): both axis steps, the Khan cost summed
 over fingers and axes, saturated rollouts rejected, coordinate descent, here in ``log10`` of the
 parameters. Every predictor twin is tuned separately with the same protocol and budget, as the
-PID is: the twin itself stays as identified, only the controller weights adapt to the plant. (A
-weight set shared by all twins would be tuned for one of them; with a 2x gain error, the
-disturbance observer that suits the oracle twin destabilises a vision twin.) Parameters are names
+PID is: the twin itself stays as identified, only the controller weights adapt to the plant. (So two
+twins in the benchmark differ in their weights too; ``scripts/swap_weights.py`` takes the two apart.)
+Parameters are names
 from the ``mpc`` or ``mppi`` block of the configuration; list-valued ones are tuned per entry.
 MPPI shares the cost and observer of the ``mpc`` block, so tune MPC-OF first and pass its file:
 

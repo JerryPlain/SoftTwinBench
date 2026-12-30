@@ -1,0 +1,84 @@
+/* ---- a line chart whose key shows the values under the pointer (chart.js) */
+.chart__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 30px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  color: var(--text);
+}
+.chart__key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.chart__key i {
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c);
+}
+.chart__key .is-flat i {
+  height: 0;
+  border-top: 2px dashed var(--c);
+  border-radius: 0;
+  background: none;
+}
+.chart__key b {
+  min-width: 2.4em;
+  font-weight: 560;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink);
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.chart svg:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+.chart text {
+  font-size: 14px;
+  fill: var(--muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.chart .chart__title {
+  fill: var(--text);
+}
+.chart__grid {
+  stroke: var(--rule);
+  fill: none;
+}
+.chart__line {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart__flat {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.8;
+  stroke-dasharray: 7 5;
+}
+.chart__band {
+  fill: var(--c);
+  opacity: 0.16;
+}
+.chart__dot,
+.chart__at {
+  fill: var(--c);
+  stroke: var(--bg);
+  stroke-width: 2.5;
+}
+.chart__read path {
+  stroke: rgb(255 255 255 / 0.28);
+}

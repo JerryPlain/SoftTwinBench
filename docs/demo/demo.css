@@ -581,6 +581,34 @@
   aspect-ratio: 8 / 5;
 }
 
+/* ---- the twin, or its settings? */
+.weights {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: center;
+  margin-top: 30px;
+}
+.weights .chart {
+  margin-top: 22px;
+}
+.weights__say p {
+  margin: 0 0 16px;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.weights__say b {
+  font-weight: 600;
+  color: var(--ink);
+}
+@media (max-width: 1000px) {
+  .weights {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+}
+
 @media (max-width: 1000px) {
   .pipe {
     grid-template-columns: repeat(2, minmax(0, 1fr));

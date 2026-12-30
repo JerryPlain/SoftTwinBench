@@ -15,7 +15,8 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
     <link rel="stylesheet" href="demo/showcase.css?v=d87dbe57ab" />
-    <link rel="stylesheet" href="demo/demo.css?v=a5f5614104" />
+    <link rel="stylesheet" href="demo/demo.css?v=9151a2ec29" />
+    <link rel="stylesheet" href="demo/chart.css?v=38856cb2bd" />
     <script type="importmap">
       {
         "imports": {
@@ -58,7 +59,7 @@
             </div>
             <div>
               <dt>Outcome</dt>
-              <dd><b>Yes, if the controller corrects for offsets.</b> Offset-free MPC on the twin from point tracks stays within 0.84 mm, closer than with a twin fitted to the true motion.</dd>
+              <dd><b>Yes, if the controller corrects for offsets.</b> Then a twin from images steers as closely as one fitted to the true motion: 0.84 mm off on average, against 2.7 mm without any twin.</dd>
             </div>
           </dl>
         </div>
@@ -245,6 +246,22 @@
           </p>
         </section>
 
+        <section class="part" id="weights">
+          <h2>The twin, or its settings?</h2>
+          <p class="part__line">Among the eight, the twin from point tracks beats the one fitted to the true motion almost four times over. That cannot be the twin. So every twin ran again, with the same settings for all.</p>
+          <div class="weights">
+            <div>
+              <div class="seg" id="weightsGripper" role="group" aria-label="Which gripper"><button type="button" class="is-on" data-gripper="homo">Three alike</button><button type="button" data-gripper="hetero">Three designs</button></div>
+              <div id="weightsChart"></div>
+            </div>
+            <div class="weights__say">
+              <p><b>The lines</b> are the three twins with the same settings. They stay close together: where a twin comes from changes the error 1.04 to 1.6 times.</p>
+              <p><b>The dots</b> are the settings that were tuned for each twin, as in the race above. They change the error of one and the same twin 1.5 to 2.8 times.</p>
+              <p>The tuning ran on a target that stands still. Only the twin from point tracks needs a fast observer there, so only that one got it. On moving targets, a fast observer helps every twin.</p>
+            </div>
+          </div>
+        </section>
+
         <section class="part">
           <h2>In the simulator</h2>
           <p class="part__line">Offset-free MPC, whose only model is a twin identified from camera images, steering the simulated gripper through a pebble strike and two balls it knows nothing about.</p>
@@ -293,5 +310,6 @@
     </div>
     <script type="module" src="demo/app.js?v=9d061c4665"></script>
     <script type="module" src="demo/told.js?v=1"></script>
+    <script type="module" src="demo/weights.js?v=c4ad320fc2"></script>
   </body>
 </html>
