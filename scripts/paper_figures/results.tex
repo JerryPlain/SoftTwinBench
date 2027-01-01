@@ -1,0 +1,68 @@
+% SoftTwinBench, the results: identification, control, and what the twin and the weights contribute.
+\input{paper.tex}
+\input{look.tex}
+\input{results_numbers.tex}
+\colorlet{oracle}{soft}\colorlet{marks}{amber}\colorlet{tracks}{green}
+\newcommand{\dotin}[2]{\ifx\relax#2\relax\else\fi}
+\newcommand{\eightmap}[5]{\begin{scope}[shift={(#1)}, x=0.088cm, y=0.088cm] \draw[#2, line width=0.85pt, line join=round] plot coordinates {#3}; \draw[ink!75, line width=0.5pt, dash pattern=on 1.3pt off 1pt] plot coordinates {\eight}; \node[left word] at #5 {#4}; \end{scope}}
+\begin{document}
+\begin{paperfigure}
+\useasboundingbox (0,0) rectangle (17.8,12.45);
+% ------------------------------------------------------------------ the legend of the twins
+\begin{scope}[shift={(11.0,12.17)}] \foreach \x/\c/\n in {0/oracle/oracle twin, 1.95/marks/markers twin, 4.1/tracks/CoTracker3 twin} {\fill[\c] (\x,0.08) circle[radius=0.75mm]; \node[left word] at (\x+0.15,0) {\n};} \end{scope}
+% ------------------------------------------------------------------ the stiffness ratio
+\node[title] at (0,12.17) {(a) Stiffness ratio of the 18 twins};
+\begin{scope}[shift={(1.35,9.95)}, x=0.72cm, y=0.088cm]
+  \fill[black!6] (-0.6,-15) rectangle (5.6,15); \draw[axis, line!80!ink] (-0.6,0) -- (5.6,0); \draw[axis] (-0.6,-17) -- (-0.6,17);
+  \foreach \y/\t in {-15/$-15$, 0/0, 15/$+15$} {\draw[axis] (-0.6,\y) -- ++(-0.08,0); \node[tick, anchor=east] at (-0.75,\y) {\t\,\%};}
+  \foreach \x/\y/\c in \ratios \fill[\c] (\x,\y) circle[radius=0.62mm];
+  \foreach \x/\t in {0/1, 1/2, 2/3, 3/1, 4/2, 5/3} \node[tick, anchor=base] at (\x,-21.9) {\t}; \draw[line, line width=0.4pt] (2.5,-17) -- (2.5,21);
+  \node[word] at (0.95,18.5) {homogeneous}; \node[word] at (4.05,18.5) {heterogeneous}; \node[right word, tick] at (-0.75,-21.9) {finger};
+\end{scope}
+% ------------------------------------------------------------------ the errors
+\node[title] at (6.6,12.17) {(b) Error of the fingertips};
+\newcommand{\errorpanel}[3]{\begin{scope}[shift={(#1,8.85)}, x=2.95cm, y=0.335cm]
+  \foreach \r in {0,...,7} \draw[line, line width=0.35pt] (-0.15,\r) -- (1.33,\r);
+  \foreach \x/\r/\c in #2 {\ifx\c\none \draw[ink, line width=0.7pt, fill=white] (\x,\r) circle[radius=0.62mm]; \else \fill[\c] (\x,\r) circle[radius=0.68mm]; \fi}
+  \draw[axis] (-0.15,-0.75) -- (1.33,-0.75); \foreach \x/\t in {0/1, 0.30103/2, 0.69897/5, 1/10, 1.30103/20} {\draw[axis] (\x,-0.75) -- ++(0,-0.2); \node[tick, anchor=base] at (\x,-1.85) {\t};}
+  \node[word] at (0.59,7.95) {#3}; \end{scope}}
+\newcommand{\none}{none}
+\errorpanel{8.95}{\errorsHomo}{homogeneous gripper} \errorpanel{13.75}{\errorsHetero}{heterogeneous gripper}
+\foreach \r/\n in {7/PID, 6/PID-GS, 5/PID-fuzzy, 4/\textcolor{red}{MPC}, 3/MPPI, 2/PPO, 1/SAC, 0/\textcolor{blue}{\textbf{MPC-OF}}} \node[left word] at (6.65,{8.85+0.335*\r-0.09}) {\n};
+\node[left word, soft] at (6.65,8.23) {\ticks RMSE in mm};
+% ------------------------------------------------------------------ the figure-eight
+\node[title] at (0,7.45) {(c) Figure-eight task, one fingertip};
+\eightmap{2.3,6.35}{soft}{\eightPid}{PID\enspace\eightErrorPid\,mm}{(-25,6.2)}
+\eightmap{5.25,6.35}{soft}{\eightMppi}{MPPI\enspace\eightErrorMppi\,mm}{(-25,6.2)}
+\eightmap{8.2,6.35}{blue}{\eightFree}{\textcolor{blue}{\textbf{MPC-OF}}\enspace\eightErrorFree\,mm}{(-25,6.2)}
+\eightmap{2.3,4.9}{soft}{\eightPpo}{PPO\enspace\eightErrorPpo\,mm}{(-25,6.2)}
+\eightmap{7.2,4.9}{red}{\eightMpc}{\textcolor{red}{MPC}\enspace\eightErrorMpc\,mm}{(-43,6.2)}
+\begin{scope}[shift={(7.75,4.45)}, x=0.088cm] \draw[ink, line width=0.9pt] (0,0) -- (5,0); \node[word, small] at (2.5,0.1) {5\,mm}; \end{scope}
+% ------------------------------------------------------------------ the step
+\node[title] at (9.6,7.45) {(d) Step of 12\,mm, CoTracker3 twin};
+\begin{scope}[shift={(10.35,4.55)}, x=1.03cm, y=0.088cm]
+  \draw[axis] (0,29) -- (0,0) -- (6.1,0); \foreach \y in {0,12,24} {\draw[axis] (0,\y) -- ++(-0.07,0); \node[tick, anchor=east] at (-0.13,\y) {\y\ifnum\y=24\,mm\fi};} \foreach \x in {0,2,4,6} {\draw[axis] (\x,0) -- ++(0,-0.8); \node[tick, anchor=base] at (\x,-4.3) {\x\ifnum\x=6\,s\fi};}
+  \draw[ink!75, line width=0.5pt, dash pattern=on 1.3pt off 1pt] (0,12) -- (6.1,12); \draw[red, curve] plot coordinates {\stepMpc}; \draw[blue, curve] plot coordinates {\stepFree};
+  \draw[<->, soft, line width=0.5pt] (5.2,12.4) -- (5.2,24.7); \node[left word, text=ink] at (5.28,17.3) {13.1\,mm}; \node[right word, text=red] at (4.9,21.0) {MPC}; \node[left word, text=blue] at (2.4,8.0) {\textbf{MPC-OF}, rests 0.01\,mm from the target};
+\end{scope}
+% ------------------------------------------------------------------ twins and weights
+\node[title] at (0,3.5) {(e) MPC-OF with exchanged weights, RMSE in mm};
+\newcommand{\swappanel}[3]{\begin{scope}[shift={(#1,0.35)}, x=1.0cm, y=0.62cm]
+  \foreach \x/\y/\v/\s/\o in #2 {\fill[blue!\s] (\x+0.02,\y+0.03) rectangle (\x+0.98,\y+0.97); \node[word, text=\ifnum\s>45 white\else ink\fi] at (\x+0.5,\y+0.36) {\ifx\o\own\textbf{\v}\else\v\fi};}
+  \foreach \x/\c in {0/oracle,1/marks,2/tracks} \fill[\c] (\x+0.5,3.28) circle[radius=0.75mm]; \node[word] at (1.5,3.66) {#3}; \end{scope}}
+\newcommand{\own}{x}
+\node[left word] at (0,2.4) {weights tuned for}; 
+\swappanel{2.35}{\swapHomo}{homogeneous gripper} \swappanel{5.65}{\swapHetero}{heterogeneous gripper}
+\foreach \y/\c/\n in {2/oracle/oracle twin,1/marks!85!black/markers twin,0/tracks/CoTracker3 twin} \node[left word, text=\c] at (0,{0.35+0.62*(\y+0.36)}) {\n};
+% ------------------------------------------------------------------ the observer
+\node[title] at (9.6,3.5) {(f) MPC-OF with equal weights, RMSE in mm};
+\newcommand{\sweep}[8]{\begin{scope}[shift={(#1,0.8)}, x=1.05cm, y=0.38cm]
+  \draw[axis] (-2.65,5.6) -- (-2.65,0) -- (0.6,0); \foreach \y in {0,2,4} {\draw[axis] (-2.65,\y) -- ++(-0.06,0); \node[tick, anchor=east] at (-2.77,\y) {\y};} \foreach \x/\t in {-2/0.01,-1/0.1,0/1} {\draw[axis] (\x,0) -- ++(0,-0.16); \node[tick, anchor=base] at (\x,-0.95) {\t};}
+  \draw[oracle, curve] plot coordinates {#2}; \draw[marks, curve] plot coordinates {#3}; \draw[tracks, curve] plot coordinates {#4};
+  \filldraw[fill=oracle, draw=white, line width=0.5pt] #5 circle[radius=0.95mm]; \filldraw[fill=marks, draw=white, line width=0.5pt] #6 circle[radius=0.95mm]; \filldraw[fill=tracks, draw=white, line width=0.5pt] #7 circle[radius=0.95mm];
+  \node[word] at (-1.0,6.0) {#8}; \node[word, tick] at (-1,-1.75) {observer gain}; \end{scope}}
+\sweep{13.1}{\sweepHomoOracle}{\sweepHomoMarks}{\sweepHomoTracks}{\ownHomoOracle}{\ownHomoMarks}{\ownHomoTracks}{homogeneous gripper}
+\sweep{17.15}{\sweepHeteroOracle}{\sweepHeteroMarks}{\sweepHeteroTracks}{\ownHeteroOracle}{\ownHeteroMarks}{\ownHeteroTracks}{heterogeneous gripper}
+\node[right word, small] at (17.75,2.5) {large dots: weights}; \node[right word, small] at (17.75,2.18) {tuned for each twin};
+\end{paperfigure}
+\end{document}

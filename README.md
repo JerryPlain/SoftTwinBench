@@ -7,7 +7,7 @@
 [![CI](https://github.com/JerryPlain/SoftTwinBench/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/SoftTwinBench/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](#installation)
 [![Simulator](https://img.shields.io/badge/sim-SoMo%20%C2%B7%20PyBullet-2a9d8f)](https://pybullet.org)
-[![Controllers](https://img.shields.io/badge/control-PID%20%C2%B7%20MPC%20%C2%B7%20MPPI%20%C2%B7%20PPO%20%C2%B7%20SAC-6f42c1)](#controllers)
+[![Controllers](https://img.shields.io/badge/control-PID%20%C2%B7%20MPC%20%C2%B7%20MPPI%20%C2%B7%20PPO%20%C2%B7%20SAC-6f42c1)](#c-controllers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 <a href="docs/assets/trailer.mp4"><img src="docs/assets/trailer.gif" width="100%" alt="The simulated soft gripper: the images of the identification cameras, the fingertips following a path while a pebble hits one finger, a ball rolled on the fingertips, and a ball held by friction"></a>
@@ -31,18 +31,15 @@ could be measured, and no data sheet says how stiff they are. A controller that 
 predicts how a finger will move.
 
 In this project, such a model is made from camera images. We simulate a gripper with three soft fingers, shake the fingers with
-their motors, and film them with virtual cameras. Then we fit a simple model of masses and springs to the motion in the images.
-Such a model of one particular system is called a *physics twin*. Eight controllers, from PID to reinforcement learning, then have
-to move the fingertips along given paths, and we measure how far the fingertips are off.
+their motors, and film them. Then we fit a simple model of masses and springs to the motion in the images. Such a model of one
+particular system is called a *physics twin*. Eight controllers, from PID to reinforcement learning, then have to move the
+fingertips along given paths, and we measure how far the fingertips are off.
 
-The benchmark shows that a twin from images is good enough for control if the controller corrects for the errors of the twin. A
-method that does this is offset-free model predictive control (*offset-free MPC*). On a gripper with three identical fingers, its
-average error is 0.84 mm, while a PID controller, which uses no model, has 2.74 mm. We also fitted a twin to the true motion of
-the fingers, which only a simulator can report. When the controller uses the same tuned parameters, called *weights*, for every
-twin, the twins from images are at least as good for control as this reference.
-
-These weights matter more than the source of the twin. When we changed the weights and kept the twin, the error changed by a
-factor of 1.5 to 2.8. When we changed the twin and kept the weights, it changed by a factor of 1.04 to 1.6.
+- **A twin from images is good enough for control if the controller corrects for its errors.** A method that does this is
+  *offset-free* model predictive control. On a gripper with three identical fingers, its average error is 0.84 mm, while a PID
+  controller, which uses no model, has 2.74 mm.
+- **The tuning matters more than the source of the twin.** Changing the tuned parameters of the controller changes the error by
+  a factor of 1.5 to 2.8. Changing the twin changes it by a factor of 1.04 to 1.6.
 
 All experiments run in simulation, on [SoMo](https://github.com/GrauleM/somo), a simulator for soft robots that is based on
 [PyBullet](https://pybullet.org).
@@ -59,28 +56,33 @@ than the finger. SoftTwinBench measures how much these errors matter once a cont
 
 ## Method
 
-<p align="center"><img src="docs/assets/overview.png" width="100%" alt="The four steps of the project: a simulated gripper with three soft fingers and coloured markers, the markers tracked in a camera image, a chain of masses and springs whose motion is compared with the simulator, and the path of a fingertip on a figure-eight for three controllers"></p>
+<p align="center"><img src="docs/assets/pipeline.png" width="100%" alt="Pipeline in three parts. a: the motors shake the three fingers with a torque of rising frequency, cameras film the coloured marks, which are found by colour or followed by CoTracker3, and triangulation gives their positions in space. b: a chain of masses and springs is fitted to each of the three motions, which gives the oracle, the markers and the CoTracker3 twin. c: one control step of MPC, offset-free MPC, MPPI, PPO, SAC and the PID controllers, with their formulas and the path of one fingertip."></p>
 
-<sub>The four steps of the project. In step 3, a twin is driven by the recorded torque and compared with the simulator
-(<i>plant</i>). It explains 98 % of the variance of the motion (VAF). Step 4 shows the path of one fingertip on the figure-eight
-task (<i>lissajous</i>).</sub>
+<sub>The gripper is filmed while its motors shake it (a), a twin is fitted to the motion in the images (b), and eight controllers, five with the twin and three without, move the fingertips (c).</sub>
 
-### Simulated gripper
+<details>
+<summary>What each part of the figure shows</summary>
+<br>
+
+All curves, camera pictures and numbers come from our runs on the simulated gripper.
+
+- **(a)** The motors shake the fingers with a torque whose frequency rises, and virtual cameras film the coloured marks on them. We follow the marks in two ways, by their colour and with the point tracker CoTracker3, and triangulate them from the three side cameras (drawn closer than they are). The simulator also gives the true motion, which serves as a reference.
+- **(b)** A twin is a chain of point masses and springs that receives the same torque *u*. The stiffness &alpha;, the damping &gamma; and the motor gain *b* are fitted until the twin moves like the finger (Levenberg-Marquardt). Each of the three motions gives one twin. The curves show the ninth mass of finger 1 during the first two seconds. Where no two cameras see the marks, the coloured curve has gaps. The fitted stiffness ratio of the two bending axes is compared with the design of the finger, and a twin may be at most 15 % off.
+- **(c)** The same step of the fast ellipse for every controller, each in its own run. The small maps show the path of one fingertip, where it should go (dashed), and what the controller uses to choose the torque: the plan of the next 0.4 s (MPC, MPPI), the coming part of the reference (PPO) or only the present error (PID). MPC believes that the fingertip is already on the path, because its twin is not exact. Offset-free MPC (MPC-OF) estimates this difference *d&#770;* and plans from the right place. Motions of the gripper are drawn 25 times larger.
+
+</details>
+
+### (a) Filming the gripper
 
 SoMo builds a soft finger from rigid segments that are connected by springs. Each finger can bend in two directions, a soft one
-(the *major axis*) and a stiff one (the *minor axis*). There are two grippers. The *homogeneous* gripper has three identical
-fingers with 10 segments each, and the *heterogeneous* gripper has three different fingers with 6, 12 and 8 segments.
+(the *major axis*) and a stiff one (the *minor axis*). We use two grippers. The *homogeneous* gripper has three identical fingers,
+and the *heterogeneous* gripper has three different ones.
 
 The recordings have to show how a finger responds at every speed. The motors therefore apply a *chirp*, a torque that swings back
-and forth faster and faster, from 1 to 45 Hz. Only one axis is driven at a time, while four virtual cameras render every frame.
-
-### Tracking in the camera images
-
-A soft finger has no joint sensors, so its motion has to be measured in the images. The fingers carry small coloured markers. We
-find them either by their colour, separately in every image, or with [CoTracker3](https://github.com/facebookresearch/co-tracker),
-a neural network that follows points through a video. The position of a marker in space is then computed by *triangulation*, as
-the point that lies closest to the lines of sight from the three side cameras. The fourth camera looks down and does not see the
-markers.
+and forth faster and faster, from 1 to 45 Hz. Three cameras at the sides film small coloured markers on the fingers. We find the
+markers either by their colour, separately in every image, or with [CoTracker3](https://github.com/facebookresearch/co-tracker), a
+neural network that follows points through a video. The position of a marker in space is the point that lies closest to the lines
+of sight from the cameras, which is called *triangulation*.
 
 The simulator also provides the true motion of the fingers, which serves as a reference. Every finger therefore gets three twins:
 
@@ -90,45 +92,58 @@ The simulator also provides the true motion of the fingers, which serves as a re
 | **markers** | the markers, found by their colour | vision-classic, classic, colour markers | `vision_classic` |
 | **CoTracker3** | the markers, followed by CoTracker3 | vision-FM, FM, CoTracker3, point tracks | `vision_fm` |
 
-### Twin identification
+### (b) Fitting a twin
 
 A controller that plans ahead evaluates the model many times in every control step, and there are 50 control steps per second. The
-model must therefore be simple. We describe each axis of a finger by a chain of $n$ point masses, which are connected by springs
-and clamped at the palm:
+model must therefore be simple. We describe each axis of a finger by a chain of point masses, which are connected by springs and
+clamped at the palm:
 
-$$
-M\ddot{y} + D\dot{y} + Ky = B\,u, \qquad M = m I,\quad K = J^\top \mathrm{diag}(\alpha)\,J,\quad D = \gamma K,\quad B = b\,e_1 .
-$$
+```math
+M\ddot{y} + D\dot{y} + Ky = B\,u
+```
 
-Here, $y$ contains the sideways displacements of the masses, $u$ is the torque of the motor, and the discrete curvature operator
-$J$ gives the bending at every joint. The joint stiffness $\alpha$, the Rayleigh damping $\gamma$ and the actuator gain $b$ are
-unknown.
+Here, $y$ contains the sideways displacements of the masses, and $u$ is the torque of the motor. Three properties are unknown: the
+stiffness $\alpha$ of the joints, the damping $\gamma$, and the gain $b$ of the motor. The twin receives the same torque as the
+finger in the recording, and the Levenberg-Marquardt method adjusts these numbers until both move alike. This is called *system
+identification*.
 
-*System identification* finds the unknown numbers. The twin receives the same torque as the finger in the recording, and the
-Levenberg-Marquardt method adjusts the numbers until both move alike. In the example on the
-[demo page](https://jerryplain.github.io/SoftTwinBench/#how), a finger swings by up to 300 mm. The fit reduces the difference
-between the twin and the images from 86 to 12 mm. The major axis is fitted first. The minor axis then gets its own $\alpha$ and
-$b$ from a second recording, while the mass $m$ and the damping $\gamma$ are the same for both axes.
+A twin passes our check if the ratio of its two stiffnesses, $\alpha_\text{minor}/\alpha_\text{major}$, is within 15 % of the
+design of the finger.
 
-A twin passes our check if its stiffness ratio $\alpha_\text{minor}/\alpha_\text{major}$ is within 15 % of the design of the
-finger. We use the ratio because the values of $\alpha$ depend on the number of masses, so they cannot be compared with the
-simulator directly. The ratio is corrected by a structure factor $F(n)$, which is measured once for each number of segments.
+<details>
+<summary><b>The matrices, and the order of the fit</b></summary>
+<br>
 
-### Controllers
+```math
+M = m I,\quad K = J^\top \mathrm{diag}(\alpha)\,J,\quad D = \gamma K,\quad B = b\,e_1
+```
+
+The discrete curvature operator $J$ gives the bending at every joint, and $\gamma$ is a Rayleigh damping. The major axis is fitted
+first. The minor axis then gets its own $\alpha$ and $b$ from a second recording, while the mass $m$ and the damping $\gamma$ are
+the same for both axes. We check the ratio of the stiffnesses because the values of $\alpha$ depend on the number of masses, so they
+cannot be compared with the simulator directly. The ratio is corrected by a structure factor $F(n)$, which is measured once for each
+number of segments. In the example on the [demo page](https://jerryplain.github.io/SoftTwinBench/#how), a finger swings by up to
+300 mm, and the fit reduces the difference between the twin and the images from 86 to 12 mm.
+
+</details>
+
+### (c) Controllers
 
 PID reacts only to errors that are already there. *Model predictive control* (MPC) uses the twin to look ahead. In every control
 step, it computes the torques for the next 0.4 seconds that keep the fingertip closest to its path with little extra torque. It
 applies the first of them, measures the fingertip again, and makes a new plan.
 
 These plans contain the errors of the twin. In the step task, for example, the fingertips have to move 12 mm to the side and stay
-there. The CoTracker3 twin expects a torque to bend the finger less than it really does, so MPC pushes too hard, and on the
-homogeneous gripper the fingertips come to rest 13.09 mm away from the target on average. *Offset-free MPC* corrects this with a
-*disturbance observer*, a Kalman filter that compares the measured position of the fingertip with the position that the twin
-expects. The observer stores the difference, and the next plan takes it into account. The difference stops changing only when the
-fingertip has reached the target. In the example, the remaining error is 0.01 mm, although the twin is still the same.
+there. The CoTracker3 twin expects a torque to bend the finger less than it really does, so MPC pushes too hard, and the
+fingertips come to rest 13.09 mm away from the target.
 
-Offset-free MPC has two weights that have to be tuned. The *input weight* sets how much a large torque counts compared with an
-error of the fingertip, and the *observer gain* sets how fast the stored difference follows the measurement.
+*Offset-free MPC* corrects this with a *disturbance observer*, a Kalman filter that compares the measured position of the fingertip
+with the position that the twin expects. The observer stores the difference, and the next plan takes it into account. In the
+example, the remaining error is 0.01 mm, although the twin is still the same.
+
+Offset-free MPC has two parameters that have to be tuned, called *weights* here. The *input weight* sets how much a large torque
+counts compared with an error of the fingertip, and the *observer gain* sets how fast the stored difference follows the
+measurement.
 
 | Controller | Model | How it works |
 |---|---|---|
@@ -159,24 +174,41 @@ a figure-eight.
 
 ## Results
 
+<p align="center"><img src="docs/assets/results.png" width="100%" alt="Results in six parts. a: the stiffness ratio of all 18 twins is within 15 per cent of the design. b: errors of the fingertips for eight controllers and three twins on two grippers; offset-free MPC has the lowest. c: path of one fingertip on a figure-eight. d: MPC rests 13.1 mm away from the target, offset-free MPC 0.01 mm. e: errors when every twin is used with the weights tuned for each twin. f: errors of the three twins with equal weights."></p>
+
+<sub>The identified twins (a), the eight controllers (b to d), and the effect of the twin and of the weights (e, f).</sub>
+
+<details>
+<summary>What each part of the figure shows</summary>
+<br>
+
+- **(a)** Stiffness ratio of the two bending axes of each identified finger, compared with its design. All 18 twins lie within the limit of 15 % (grey).
+- **(b)** Error of the fingertips, averaged over four tasks (step, slow ellipse, fast ellipse, figure-eight). White dots are controllers without a twin, and for PPO and SAC every dot is one training run.
+- **(c)** Path of one fingertip in the figure-eight task on the homogeneous gripper, with the error of all three fingers. The dashed line is the reference. MPC, MPC-OF and MPPI use the CoTracker3 twin.
+- **(d)** The step task on the homogeneous gripper, mean of the three fingers. The CoTracker3 twin is not exact, so MPC comes to rest 13.1 mm away from the target. The disturbance observer of MPC-OF removes this error.
+- **(e)** Every twin with the weights that were tuned for each of the twins; bold numbers are the twins with their own weights. Other weights change the error more than another twin does.
+- **(f)** With equal weights, the three twins are close to each other, and all of them improve when the observer is faster.
+
+</details>
+
 ### Identification
 
 All 18 twins, three for each of the six fingers, pass the check. Their stiffness ratios differ from the design by 0.3 to 13 %.
-
-<p align="center"><img src="docs/assets/parameter_recovery.png" width="100%" alt="Bar chart of the identified stiffness ratio divided by the design ratio, for every finger and twin. All bars lie within the band of plus or minus 15 percent."></p>
-
-<sub>Identified stiffness ratio α<sub>minor</sub> / α<sub>major</sub>, divided by the structure factor F(n) and by the design
-ratio. The numbers are the deviations in percent, and the grey band is the limit of ±15 %. (a) Homogeneous gripper. (b)
-Heterogeneous gripper with the finger designs A (6 segments), E (12) and D (8, heavier).</sub>
 
 The twins follow the motion of the simulator, but as linear models they are not exact. They are more damped at resonance, and on
 some axes their static gain, which is the bending under a constant torque, is off by up to a factor of two. The controller has to
 compensate for these errors.
 
+<details>
+<summary><b>How closely the twins follow the simulator</b></summary>
+<br>
+
 <p align="center"><img src="docs/assets/rollout_frf.png" width="100%" alt="Left: tip deflection over time of the simulator and of three twins that receive the same chirp torque. Right: frequency response of the simulator and of the twins."></p>
 
 <sub>(a) The twins, driven by the recorded chirp torque without any correction (open loop), and the simulator (<i>plant</i>), on
 the major axis of finger 0 of the homogeneous gripper. VAF is the variance accounted for. (b) Frequency response of the tip.</sub>
+
+</details>
 
 ### Control on the simulator
 
@@ -210,22 +242,22 @@ twin <i>and</i> in the weights. The <a href="#effect-of-the-twin-and-of-the-weig
 are in the scaled units of SoMo, in which a finger is 2,000 mm long. The targets have an amplitude of 12 mm on the major axis and
 4 mm on the minor axis.</sub>
 
-Without a correction, MPC turns the errors of the twin into a steady-state error, which is 13 to 17 mm for the CoTracker3 twin.
-The disturbance observer removes this error, and the same twin then gives the lowest average errors in the table.
+- **MPC and offset-free MPC.** Without a correction, MPC turns the errors of the twin into a steady-state error, which is 13 to
+  17 mm for the CoTracker3 twin. The disturbance observer removes this error, and the same twin then gives the lowest average
+  errors in the table.
+- **MPPI** needs half the computing time of offset-free MPC, but it is not clearly better than PID.
+- **Reinforcement learning.** The policies work on the simulator, although they were trained only on a twin. PPO stays within
+  about 1 mm of the PID controllers on both grippers. SAC works less well on the heterogeneous gripper.
 
-MPPI needs half the computing time of offset-free MPC, but it is not clearly better than PID. On the homogeneous gripper, its
-errors are 3.6 to 4.8 mm, while PID has 2.7 mm. On the heterogeneous gripper, they are 2.9 to 3.7 mm, while PID has 3.5 mm. The
-policies from reinforcement learning work on the simulator, although they were trained only on a twin. PPO stays within about 1 mm
-of the PID controllers on both grippers. SAC works on the homogeneous gripper, but less well on the heterogeneous one.
+<details>
+<summary><b>Results for each task</b></summary>
+<br>
 
 <p align="center"><img src="docs/assets/benchmark_rmse.png" width="100%" alt="Tip error of every controller on each of the four tasks, for the homogeneous and the heterogeneous gripper"></p>
 
 <sub>The results for each task. The shape of a marker shows the twin, and the bars span the three seeds of PPO and SAC.</sub>
 
-<p align="center"><img src="docs/assets/benchmark_tracking.png" width="100%" alt="Paths of a fingertip on the figure-eight task for several controllers, and their error over time"></p>
-
-<sub>The figure-eight task on the homogeneous gripper. (a) Path of the tip of finger 0. (b) Error over time, averaged over the
-fingers.</sub>
+</details>
 
 ### Effect of the twin and of the weights
 
@@ -247,33 +279,36 @@ table of all controllers. All runs are in
 <a href="docs/demo/data/weights.json"><code>docs/demo/data/weights.json</code></a>.</sub>
 
 Most of the difference comes from the weights. With the weights of the CoTracker3 twin, the error of the oracle twin falls from
-3.14 to 1.32 mm. Only the rest of the difference, from 1.32 to 0.84 mm, is due to the twin itself. In the whole table, other
-weights change the error of one and the same twin by a factor of 1.5 to 2.8. Another twin changes it by a factor of 1.04 to 1.10
-on the heterogeneous gripper, and of 1.3 to 1.6 on the homogeneous one. In every column, the twins from images are at least as
-good as the oracle twin.
-
-<p align="center"><img src="docs/assets/weights.png" width="100%" alt="Error of offset-free MPC over the observer gain, with one line for each twin and one large marker for each twin with its own tuned weights. All lines fall as the observer becomes faster."></p>
-
-<sub>Offset-free MPC, averaged over the four tasks. The lines show the three twins with equal weights over the observer gain. The
-large markers show each twin with the weights that were tuned for it.</sub>
+3.14 to 1.32 mm. Only the rest, from 1.32 to 0.84 mm, is due to the twin itself. In every column, the twins from images are at
+least as good as the oracle twin.
 
 The tuned weights differ because the tuning used steps, as for all controllers here, and during a step the target does not move.
-On the homogeneous gripper, the oracle twin hardly needs a fast observer for this. Its error is 1.1 mm with the slowest observer
-and 1.0 mm with the fastest. With the CoTracker3 twin, the error falls from 2.4 to 0.5 mm, so the tuning chose a fast observer
-only for this twin. When the target moves, a fast observer helps every twin.
+The oracle twin hardly needs a fast observer for this, so the tuning chose a slow one. The CoTracker3 twin does need it. When the
+target moves, a fast observer helps every twin, and with one common set of weights all three reach errors of 0.7 to 1.2 mm.
+
+<details>
+<summary><b>More on the weights</b></summary>
+<br>
+
+On the homogeneous gripper, the step error of the oracle twin is 1.1 mm with the slowest observer and 1.0 mm with the fastest. With
+the CoTracker3 twin, it falls from 2.4 to 0.5 mm, so the tuning chose a fast observer only for this twin.
 
 The remaining difference between the twins has another cause. The CoTracker3 twin expects a torque to bend the finger about 30 %
 less than the other two twins do, on both grippers, so the same controller pushes harder with it. This helps as long as the
 observer is fast. With a slow observer, the CoTracker3 twin is the worst of the three.
 
-With one common set of weights (input weight 1, observer gain 1), all three twins reach errors of 0.7 to 1.2 mm. The error of PID
-is 2.4 to 5 times as large. At an observer gain of 3, the motors begin to tremble on the heterogeneous gripper.
+The common set of weights is an input weight of 1 and an observer gain of 1. The error of PID is 2.4 to 5 times as large. At an
+observer gain of 3, the motors begin to tremble on the heterogeneous gripper.
 
-If a benchmark tunes its controller separately for each model, it also ranks the tuning. Models should therefore be compared with
-equal weights, and these weights should be tuned on the kind of motion on which the controller is scored. The results also show
-that a larger identification error does not have to mean worse control. The CoTracker3 twin has the largest errors of the
-stiffness ratio on two of the finger designs and fits the recorded motion least well, but with the tuned weights it is not behind
-the other twins.
+</details>
+
+### Conclusions for other benchmarks
+
+- If a benchmark tunes its controller separately for each model, it also ranks the tuning. Models should therefore be compared
+  with equal weights, and these weights should be tuned on the kind of motion on which the controller is scored.
+- A larger identification error does not have to mean worse control. The CoTracker3 twin has the largest errors of the stiffness
+  ratio on two of the finger designs and fits the recorded motion least well, but with the tuned weights it is not behind the
+  other twins.
 
 ## Limitations
 
@@ -342,6 +377,8 @@ python scripts/export_web_demo.py --benchmark results/benchmark --policies runs/
 ```
 
 Rendering uses PyBullet's OpenGL renderer through EGL. It also works without a GPU, with Mesa's software rasteriser. </details>
+
+The two large figures on this page are typeset by `scripts/paper_figures/draw.py`, which needs lualatex.
 
 ## Repository layout
 

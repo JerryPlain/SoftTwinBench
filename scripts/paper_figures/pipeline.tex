@@ -1,0 +1,87 @@
+% SoftTwinBench, the method: from camera pictures to a twin, and one control step.
+\input{paper.tex}
+\input{look.tex}
+\input{pipeline_numbers.tex}
+\colorlet{oracle}{soft}\colorlet{marks}{amber}\colorlet{tracks}{green}
+% a motion over time and the twin that was fitted to it: centre of the left end, curve pieces, colour, twin, name
+\newcommand{\fitted}[5]{\begin{scope}[shift={(#1)}] \filldraw[sheet] (-0.1,-0.82) rectangle (3.0,0.95); \draw[axis, line!80!ink] (0,0) -- (2.9,0);
+  \begin{scope}[x=2.9cm, y=0.72cm] \draw[soft!60, line width=0.4pt, dash pattern=on 1.2pt off 1pt] plot coordinates {\fitFirst};
+  \draw[#3!55, line width=1.9pt, line join=round, line cap=round] \foreach \p in #2 {plot coordinates {\p}}; \draw[ink, line width=0.6pt, line join=round] plot coordinates {#4}; \end{scope} #5 \end{scope}}
+% a map of the fingertip's path: centre, what is on it
+\newcommand{\pathmap}[2]{\begin{scope}[shift={(#1)}, x=0.092cm, y=0.092cm] \filldraw[sheet] (-14.2,-6.6) rectangle (14.4,5.6); \begin{scope}[shift={(0,4)}] \draw[soft!70, line width=0.5pt, dash pattern=on 1.3pt off 1pt] plot coordinates {\loopFlat}; #2 \end{scope}\end{scope}}
+\newcommand{\here}[1]{\filldraw[fill=ink, draw=white, line width=0.4pt] #1 circle[radius=0.68mm];}
+\newcommand{\way}[1]{\draw[ink, line width=0.8pt] plot coordinates {#1};}
+\newcommand{\aim}[1]{\draw[ink, line width=0.6pt, fill=white] #1 circle[radius=0.62mm];}
+\begin{document}
+\begin{paperfigure}
+\useasboundingbox (0,0) rectangle (17.8,14.1);
+\fill[cool, region] (0,9.4) rectangle (17.8,14.1);
+\fill[warm, region] (0,5.7) rectangle (17.8,9.25);
+\fill[mint, region] (0,0) rectangle (17.8,5.55);
+% ================================================================== recording
+\node[title] at (0.25,13.68) {(a) Filming the gripper while its motors shake it};
+\frozenkey{14.2}{13.68} \trainedkey{15.95}{13.68}
+\node[word] at (1.2,12.8) {torque $u(t)$};
+\begin{scope}[shift={(0.4,11.75)}, x=1.6cm, y=0.8cm] \draw[axis, line!80!ink] (0,0) -- (1,0); \draw[ink, line width=0.55pt, line join=round] plot coordinates {\torqueCurve}; \end{scope}
+\draw[wire] (2.1,11.75) -- (2.5,11.75);
+\begin{scope}[shift={(2.15,9.5)}] \still{0,0}{5.35cm}{rig} \end{scope}
+\node[word] at (3.1,10.65) {marks}; \draw[leader] (3.55,10.75) -- (4.3,10.95);
+\foreach \n/\d in {cam2/0.36, cam1/0.18, cam0/0} {\node[anchor=south west, draw=white, line width=0.7pt] at (7.95+\d,10.5+\d) {\includegraphics[width=1.5cm]{pictures/\n.png}};}
+\node[word] at (8.9,10.1) {three videos}; \draw[wire] (7.45,11.75) -- (7.88,11.75);
+\draw[wire] (9.9,11.75) -- (10.1,11.75) |- (10.4,12.5); \draw[wire] (10.1,11.75) |- (10.4,10.68);
+% two ways to follow the marks
+\filldraw[formula] (10.43,12.02) rectangle (11.93,12.98); \node[word] at (11.18,12.6) {found by}; \node[word] at (11.18,12.22) {their colour};
+\net{10.43}{11.93}{10.68}{0.72}{0.46}{ice}{iceline} \node[word] at (11.18,10.74) {CoTracker3}; \snow{11.18,10.45}{0.12}
+\draw[wire] (11.97,12.5) -- (12.32,12.5); \draw[wire] (11.97,10.68) -- (12.32,10.68);
+\begin{scope}[shift={(12.36,11.66)}, x=1.2cm, y=1.2cm] \node[anchor=south west, photo=marks] {\includegraphics[width=1.2cm]{pictures/near.png}}; \foreach \x/\y/\c in \found \draw[white, line width=0.6pt] (\x,\y) circle[radius=0.72mm]; \end{scope}
+\begin{scope}[shift={(12.36,9.84)}, x=1.2cm, y=1.2cm] \node[anchor=south west, photo=tracks] {\includegraphics[width=1.2cm]{pictures/near.png}}; \foreach \p/\x/\y/\c in \tracked {\draw[white, line width=0.6pt, line cap=round] plot coordinates {\p}; \fill[white] (\x,\y) circle[radius=0.35mm];} \end{scope}
+\draw[wire] (13.6,12.5) -- (13.97,12.5); \draw[wire] (13.6,10.68) -- (13.97,10.68);
+\filldraw[formula] (14.0,10.1) rectangle (15.85,13.1); \node[word] at (14.925,12.0) {triangulation:}; \node[word] at (14.925,11.55) {the point}; \node[word] at (14.925,11.17) {closest to the}; \node[word] at (14.925,10.79) {cameras' rays};
+% the three motions go down to (b)
+\draw[wire, oracle] (7.1,9.72) -- (9.1,9.72) -- (9.1,8.82); \node[left word, text=oracle] at (7.15,9.82) {true motion};
+\draw[wire, tracks] (14.5,10.1) -- (14.5,9.6) -- (12.6,9.6) -- (12.6,8.82);
+\draw[wire, marks] (15.85,12.5) -- (16.3,12.5) -- (16.3,8.82);
+% ================================================================== the twin
+\node[title] at (0.25,8.82) {(b) Fitting a twin to each motion};
+\node[left word] at (0.35,8.1) {chain of $n$ masses and springs,};
+\node[left word] at (0.35,7.72) {one for each bending axis};
+\node[left word] at (0.35,7.1) {$M\ddot y+D\dot y+Ky=b\,e_1u$};
+\node[left word] at (0.35,6.62) {$M=mI,\ K=\alpha J^\top\!J,\ D=\gamma K$};
+\begin{scope}[shift={(5.1,5.78)}, x=1.6cm, y=1.6cm] \still{0,0}{1.6cm}{twin}
+  \path \massMid coordinate (mass); \path \massLow coordinate (spring); \end{scope}
+\node[left word] at (4.75,8.2) {};
+\draw[wire] (1.2,10.85) -- (1.2,9.55) -- (4.85,9.55) -- (4.85,6.4) -- (5.3,6.4); \node[word] at (4.62,6.75) {$u$};
+\fitted{7.65,7.75}{\yTrue}{oracle}{\twinOracle}{\node[right word, text=oracle] at (2.9,0.68) {\textbf{oracle} twin}; \draw[ink, line width=0.6pt] (1.55,-0.42) -- (1.85,-0.42); \node[left word, small] at (1.92,-0.5) {twin $\hat y$}; \draw[soft!60, line width=0.4pt, dash pattern=on 1.2pt off 1pt] (1.55,-0.67) -- (1.85,-0.67); \node[left word, small] at (1.92,-0.75) {first guess};}
+\fitted{11.15,7.75}{\yTracks}{tracks}{\twinTracks}{\node[right word, text=tracks] at (2.9,0.68) {\textbf{CoTracker3} twin};}
+\fitted{14.65,7.75}{\yMarks}{marks}{\twinMarks}{\node[right word, text=marks!85!black] at (2.9,0.68) {\textbf{markers} twin};}
+\draw[wire] (6.6,7.75) -- (7.5,7.75); \node[word] at (7.02,7.88) {$\hat y(t)$};
+\foreach \x/\v in {9.1/\offOracle, 12.6/\offTracks, 16.1/\offMarks} {\node[word] at (\x,6.5) {stiffness ratio within \v}; \draw[wire, -] (\x,6.38) -- (\x,6.02);}
+\draw[wire] (16.1,6.02) -- (6.62,6.02); \node[left word, fill=warm, inner sep=1.2pt] at (6.95,6.12) {$\min_{\alpha,\gamma,b}\sum_t\lVert y(t)-\hat y(t)\rVert^2$};
+% ================================================================== control
+\node[title] at (0.25,5.13) {(c) One control step on the simulator};
+\begin{scope}[shift={(0.0,0.35)}, x=4.5cm, y=4.5cm] \still{0,0}{4.5cm}{follow}
+  \foreach \p in {{\loopOne},{\loopTwo},{\loopThree}} \draw[ink, line width=0.5pt, dash pattern=on 1.3pt off 1pt] plot coordinates {\p};
+  \path \tipOne coordinate (tipOne); \path \tipTwo coordinate (tipTwo); \path \tipThree coordinate (tipThree); \end{scope}
+\foreach \n in {tipOne,tipTwo,tipThree} {\here{(\n)}}
+\node[left word] at (0.3,4.55) {reference $r$}; \draw[leader] (0.95,4.45) -- (1.25,4.12);
+% signals
+\draw[wire, -] (3.45,2.55) -- (4.75,2.55); \draw[wire, -] (4.75,3.8) -- (4.75,0.85); \node[right word] at (4.65,2.68) {fingertips $z_k$}; \node[right word] at (4.65,2.27) {reference $r$};
+\draw[wire] (4.75,3.8) -- (5.09,3.8); \draw[wire] (4.75,2.05) -- (8.07,2.05); \draw[wire] (4.75,0.85) -- (8.07,0.85);
+\draw[wire] (5.85,5.78) -- (5.85,4.78); \node[left word] at (5.95,5.2) {$x_{k+1}=Ax_k+Bu_k,\ z_k=Cx_k$};
+\filldraw[formula] (5.12,2.85) rectangle (7.18,4.75); \node[word] at (6.15,4.4) {Kalman filter}; \node[word] at (6.15,3.9) {$\varepsilon=z_k-C\hat x-\hat d$}; \node[word] at (6.15,3.5) {$\hat x\leftarrow\hat x+L_x\varepsilon$}; \node[word] at (6.15,3.1) {$\hat d\leftarrow\hat d+L_d\varepsilon$};
+\draw[wire, -] (7.21,3.8) -- (7.84,3.8); \draw[wire] (7.84,3.8) |- (8.07,4.45); \draw[wire] (7.84,3.8) |- (8.07,3.25); \node[word] at (7.51,3.94) {$\hat x,\hat d$};
+% the controllers
+\foreach \y/\f/\l in {4.45/white/ink, 3.25/white/ink, 2.05/learn/learnline, 0.85/white/ink} {\filldraw[fill=\f, draw=\l, line width=0.55pt] (8.1,\y-0.5) rectangle (13.55,\y+0.5); \draw[wire] (13.58,\y) -- (13.92,\y); \draw[wire, -] (16.63,\y) -- (17.2,\y);}
+\begin{scope}[shift={(8.25,4.45)}] \node[left word] at (0,0.16) {\textcolor{blue}{\textbf{MPC-OF}} with $\hat d$,\enspace \textcolor{red}{\textbf{MPC}} with $\hat d=0$}; \node[left word] at (0,-0.32) {$\tight\min_U\sum_j\lVert Cx_j+\hat d-r_j\rVert_Q^2+\lVert u_j-\bar u_j\rVert_R^2$}; \end{scope}
+\begin{scope}[shift={(8.25,3.25)}] \node[left word] at (0,0.16) {\textbf{MPPI}\enspace mean of 256 random plans}; \node[left word] at (0,-0.32) {$\tight U=\sum_iw_iU_i,\quad w_i\propto\exp(-J(U_i)/T)$}; \end{scope}
+\begin{scope}[shift={(8.25,2.05)}] \node[left word] at (0,0.16) {\textbf{PPO}, \textbf{SAC}\enspace trained on the markers twin}; \node[left word] at (0,-0.32) {$\tight u_k=\pi_\theta(z_k,\,r_k,\ldots,r_{k+20})$}; \end{scope}
+\begin{scope}[shift={(8.25,0.85)}] \node[left word] at (0,0.16) {\textbf{PID}, \textbf{PID-GS}, \textbf{PID-fuzzy}\enspace without a twin}; \node[left word] at (0,-0.32) {$\tight u_k=K_pe_k+K_i\sum e\,\Delta t+K_d\,\dot e,\quad e_k=r_k-z_k$}; \end{scope}
+% what they see and expect
+\node[word, small] at (15.28,5.14) {one tip: last 0.24\,s, next 0.4\,s};
+\pathmap{15.28,4.45}{\way{\wayMpc} \draw[red!45, line width=2.6pt, line cap=round, line join=round] plot coordinates {\aheadMpc}; \way{\wayFree} \draw[blue, line width=1.1pt] plot coordinates {\aheadFree}; \here{\nowMpc} \here{\nowFree}}
+\pathmap{15.28,3.25}{\foreach \p in \samples \draw[blue!35, line width=0.12pt] plot coordinates {\p}; \way{\wayMppi} \draw[blue, line width=0.9pt, line join=round] plot coordinates {\aheadMppi}; \here{\nowMppi}}
+\pathmap{15.28,2.05}{\way{\wayPpo} \draw[learnline, line width=1.6pt, line cap=round] plot coordinates {\previewPath}; \here{\nowPpo}}
+\pathmap{15.28,0.85}{\way{\wayPid} \draw[soft, line width=0.8pt, ->] \nowPid -- \goalNow; \here{\nowPid}}
+\draw[wire, -] (17.2,4.45) -- (17.2,0.12); \draw[wire] (17.2,0.12) -- (2.25,0.12) -- (2.25,0.6); \node[left word, rotate=90] at (17.45,1.35) {torque $u_k$};
+\end{paperfigure}
+\end{document}
