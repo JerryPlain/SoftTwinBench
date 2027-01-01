@@ -35,10 +35,10 @@ their motors, and film them. Then we fit a simple model of masses and springs to
 particular system is called a *physics twin*. Eight controllers, from PID to reinforcement learning, then have to move the
 fingertips along given paths, and we measure how far the fingertips are off.
 
-- **A twin from images is good enough for control if the controller corrects for its errors.** A method that does this is
+- A twin from images is good enough for control if the controller corrects for its errors. A method that does this is
   *offset-free* model predictive control. On a gripper with three identical fingers, its average error is 0.84 mm, while a PID
   controller, which uses no model, has 2.74 mm.
-- **The tuning matters more than the source of the twin.** Changing the tuned parameters of the controller changes the error by
+- The tuning matters more than the source of the twin. Changing the tuned parameters of the controller changes the error by
   a factor of 1.5 to 2.8. Changing the twin changes it by a factor of 1.04 to 1.6.
 
 All experiments run in simulation, on [SoMo](https://github.com/GrauleM/somo), a simulator for soft robots that is based on
